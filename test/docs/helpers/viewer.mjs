@@ -2,8 +2,8 @@
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { startServer } from "../../lib/server.mjs";
-import { openStore } from "../../lib/store.mjs";
+import { startServer } from "../../../lib/docs/server.mjs";
+import { openStore } from "../../../lib/docs/store.mjs";
 
 export const HUMAN = { name: "adam", kind: "human", session: null };
 export const AGENT = { name: "agent", kind: "agent", session: "test-session" };

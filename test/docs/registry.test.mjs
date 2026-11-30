@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { liveServers, register } from "../lib/registry.mjs";
+import { liveServers, register } from "../../lib/docs/registry.mjs";
 
 async function tempHome() {
   return fs.mkdtemp(path.join(os.tmpdir(), "mdview-registry-"));

@@ -44,6 +44,18 @@ When a branch is recorded by several stacking tools, the one that touched it las
 
 A branch on trunk diffs from where it forks from the freshest trunk (local or any remote's, whichever was committed last), as `git diff main...branch` does, when that is above its recorded base: a branch tracked onto a stale local `main` records that old commit. A diff that still changes more than 3,000 files is not shown; the page says how large it is and where its base came from. `galley review` warns when local trunk is 1,000 or more commits behind `origin`'s.
 
+## Docs
+
+`galley docs` opens a Markdown file or folder in a reader with GitHub-style rendering, toggle lists, a file sidebar and an outline, and comments for agents the same way branches take them:
+
+```bash
+galley docs notes.md                   # opens notes.md; the sidebar lists its folder
+galley docs docs/                      # opens docs/README.md, index.md, or the first file
+galley docs comments list --waiting-on agent --full
+```
+
+This is mdview, which joined galley and still answers to `mdview`. For now it runs as its own server with its own comment store (`~/.mdview`); [`lib/docs/README.md`](lib/docs/README.md) is its full guide.
+
 ## Comments for agents
 
 An agent hands you a stack from the repo. It prints the link first, then parks the wait where its host can wake it: a background shell in Cursor, a [pi-subagents](https://github.com/nicobailon/pi-subagents) child in Pi.

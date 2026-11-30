@@ -9,7 +9,7 @@ import os from "node:os";
 import path from "node:path";
 import { after } from "node:test";
 
-const CHROME = process.env.MDVIEW_CHROME || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+const CHROME = process.env.MDVIEW_CHROME || process.env.GALLEY_CHROME || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const WAIT_MS = 5000;
 const POLL_MS = 20;
 

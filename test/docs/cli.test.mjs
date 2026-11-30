@@ -5,13 +5,13 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { register } from "../lib/registry.mjs";
-import { startServer } from "../lib/server.mjs";
-import { openStore } from "../lib/store.mjs";
+import { register } from "../../lib/docs/registry.mjs";
+import { startServer } from "../../lib/docs/server.mjs";
+import { openStore } from "../../lib/docs/store.mjs";
 
 const HUMAN = { name: "adam", kind: "human" };
 
-const BIN = fileURLToPath(new URL("../bin/mdview.mjs", import.meta.url));
+const BIN = fileURLToPath(new URL("../../bin/mdview.mjs", import.meta.url));
 
 let dir;
 let env;

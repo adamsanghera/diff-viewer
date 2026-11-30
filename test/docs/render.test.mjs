@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseBlocks, renderMarkdown, resolveHref, splitFrontMatter } from "../lib/render.mjs";
+import { parseBlocks, renderMarkdown, resolveHref, splitFrontMatter } from "../../lib/docs/render.mjs";
 
 test("resolveHref maps links from a document to viewer URLs", () => {
   [

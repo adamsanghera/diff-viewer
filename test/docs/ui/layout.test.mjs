@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { railLayout } from "../../public/js/lib/layout.js";
+import { railLayout } from "../../../public/docs/js/lib/layout.js";
 
 // The real sizes: a 752 px doc, a 300 px rail, a 24 px gap, so the rail needs 1076 px; the outline is 248 px.
 const SIZES = { doc: 752, rail: 300, gap: 24, toc: 248 };

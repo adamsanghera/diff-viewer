@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { placeTable } from "../../public/js/lib/table-placement.js";
+import { placeTable } from "../../../public/docs/js/lib/table-placement.js";
 
 // The docked layout at 1800 px: a 672 px text column with 114 px free on each side.
 const DOCKED = { textWidth: 672, reach: 114 };

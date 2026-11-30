@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { railHead, railList, threadCard } from "../../public/js/lib/cards.js";
+import { railHead, railList, threadCard } from "../../../public/docs/js/lib/cards.js";
 
 let nextId = 1;
 function message(fields = {}) {

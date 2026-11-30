@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isSubmitKey, submitButton } from "../../public/js/lib/keys.js";
+import { isSubmitKey, submitButton } from "../../../public/docs/js/lib/keys.js";
 
 const key = (mods = {}) => ({ key: "Enter", shiftKey: false, metaKey: false, ctrlKey: false, altKey: false, isComposing: false, ...mods });
 

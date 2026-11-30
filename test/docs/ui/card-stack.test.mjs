@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { stackCards } from "../../public/js/lib/card-stack.js";
+import { stackCards } from "../../../public/docs/js/lib/card-stack.js";
 
 const card = (target, height = 50) => ({ target, height });
 

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { listMarkdown, pickIndex, resolveInRoot } from "../lib/files.mjs";
+import { listMarkdown, pickIndex, resolveInRoot } from "../../lib/docs/files.mjs";
 
 const root = path.resolve("/tmp/mdview-root");
 

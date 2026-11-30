@@ -4,8 +4,8 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { sha256 } from "peanut/anchors/markdown-block";
-import { parseBlocks } from "../lib/render.mjs";
-import { openStore, StoreError } from "../lib/store.mjs";
+import { parseBlocks } from "../../lib/docs/render.mjs";
+import { openStore, StoreError } from "../../lib/docs/store.mjs";
 
 const ADAM = { name: "adam", kind: "human" };
 const AGENT = { name: "agent", kind: "agent", session: "session-1" };

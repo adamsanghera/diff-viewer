@@ -1,4 +1,6 @@
-# mdview
+# galley docs (mdview)
+
+> mdview has joined galley as its docs view: `galley docs` runs it, and `mdview` still does. Its code is `lib/docs/`, `public/docs/` and `test/docs/`. It keeps its own server, port and comment store (`~/.mdview`) until a later step merges them with galley's, so everything below still holds, with `galley docs` and `mdview` interchangeable.
 
 A local Markdown reader. Point it at a file or a folder, and it opens a browser tab with:
 
@@ -11,13 +13,7 @@ A local Markdown reader. Point it at a file or a folder, and it opens a browser 
 
 ## Setup
 
-```bash
-cd ~/mono/mdview
-npm install
-npm link   # optional: puts `mdview` on your PATH
-```
-
-Without `npm link`, run `node ~/mono/mdview/bin/mdview.mjs` in place of `mdview`.
+Set up with galley (see its [README](../../README.md)): its `npm link` puts `mdview` on your PATH along with `galley`.
 
 ## Use
 
@@ -90,6 +86,6 @@ npm test               # everything; the browser tests drive headless Chrome and
 npm run test:browser   # just the browser tests
 ```
 
-The viewer is ES modules under `public/js/`, which the browser loads as they are. `public/js/lib/` holds the parts that never touch the page, so the unit tests in `test/ui/` import them directly. The stylesheet is split into files under `public/styles/`, in the order `index.css` imports them, and the server inlines them into `/static/style.css` on every request: there is no build step, and a CSS edit shows on reload. Browser tests look for Chrome at its macOS path, or at `MDVIEW_CHROME`.
+The viewer is ES modules under `public/docs/js/`, which the browser loads as they are. `public/docs/js/lib/` holds the parts that never touch the page, so the unit tests in `test/docs/ui/` import them directly. The stylesheet is split into files under `public/docs/styles/`, in the order `index.css` imports them, and the server inlines them into `/static/style.css` on every request: there is no build step, and a CSS edit shows on reload. Browser tests look for Chrome at its macOS path, or at `MDVIEW_CHROME` (or `GALLEY_CHROME`).
 
 Changes under `public/` show on a page reload. Changes under `lib/` need running viewers restarted.

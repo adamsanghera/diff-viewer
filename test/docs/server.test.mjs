@@ -5,8 +5,8 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { sha256 } from "peanut/anchors/markdown-block";
-import { startServer } from "../lib/server.mjs";
-import { openStore } from "../lib/store.mjs";
+import { startServer } from "../../lib/docs/server.mjs";
+import { openStore } from "../../lib/docs/store.mjs";
 
 const AGENT = { name: "agent", kind: "agent", session: null };
 
