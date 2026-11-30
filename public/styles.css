@@ -479,9 +479,11 @@ h1 .badge-merged { vertical-align: middle; font-size: var(--text-sm); }
 /* A draft: the gray its lines are marked with, over a faint wash, until the batch is sent. */
 .thread[data-pending="true"] { border-left: 3px solid var(--text-faint); background-image: linear-gradient(var(--bg-soft), var(--bg-soft)); }
 .thread[data-status="resolved"] { opacity: 0.75; }
-.thread-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 6px; font-size: var(--text-sm); color: var(--text-faint); }
+/* The id and chips wrap among themselves; Resolve and the ⋯ menu stay at the top right. Shared with the docs view's cards (public/shared/lib/cards.js). */
+.thread-head { display: flex; align-items: flex-start; gap: 6px; margin-bottom: 6px; font-size: var(--text-sm); color: var(--text-faint); }
+.thread-tags { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; min-height: 20px; }
 .thread-id { font-variant-numeric: tabular-nums; }
-.thread-head-end { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; }
+.thread-head-end { display: inline-flex; flex: none; align-items: center; gap: 2px; margin-left: auto; }
 .thread-resolve { height: 20px; padding: 0 8px; border-radius: var(--radius-xs); font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text-soft); }
 .thread-resolve:hover { background: var(--success-soft); color: var(--success); }
 .thread-more { position: relative; display: inline-flex; }

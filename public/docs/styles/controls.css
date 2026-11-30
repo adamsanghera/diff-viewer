@@ -16,6 +16,8 @@
 .composer textarea:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
 
 .thread-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; margin-top: 8px; }
+/* The reply button and Reopen, kept together at the right so a narrow card wraps them inside it. Shared with galley's cards. */
+.thread-actions-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; margin-left: auto; max-width: 100%; min-width: 0; }
 #composer-actions { display: inline-flex; }
 
 /* A submit button whose chevron opens a menu choosing between sending now and adding to the batch. */
@@ -23,7 +25,7 @@
 .split-main { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .split-chevron { display: inline-grid; place-items: center; padding: 0 5px; border-left-width: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
 .split-chevron.btn-primary { box-shadow: inset 1px 0 0 color-mix(in srgb, var(--on-accent) 35%, transparent); }
-.split-chevron .icon { width: 12px; height: 12px; transform: rotate(90deg); }
+.split-chevron .icon { width: 12px; height: 12px; }
 .split-menu {
   position: absolute;
   top: calc(100% + 4px);

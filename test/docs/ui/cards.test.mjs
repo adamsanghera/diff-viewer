@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { railHead, railList, threadCard } from "../../../public/docs/js/lib/cards.js";
+import { railHead, railList, threadCard } from "../../../public/shared/lib/cards.js";
 
 let nextId = 1;
 function message(fields = {}) {
@@ -12,6 +12,7 @@ function message(fields = {}) {
 function thread(fields = {}) {
   return {
     id: nextId++,
+    kind: "doc",
     status: "open",
     pending: false,
     waitingOn: "agent",
@@ -44,7 +45,8 @@ test("the list view groups threads by what they wait on, in order", () => {
 });
 
 test("an empty list invites a first comment", () => {
-  assert.match(railList([], { active: null, docPath: "plan.md" }), /No comments on this doc yet/);
+  const empty = "No comments on this doc yet. Select some text to add one.";
+  assert.equal(railList([], { active: null, docPath: "plan.md", empty }), `<p class="rail-empty">${empty}</p>`);
 });
 
 test("a collapsed card shows the first and last messages and counts the rest", () => {

@@ -1,7 +1,7 @@
 /** The floating Comment button beside a selection, and the composer it opens. */
 import { releaseReload } from "../doc.js";
 import { $, autosize, toast } from "../dom.js";
-import { submitButton } from "../lib/keys.js";
+import { submitButton } from "../../../shared/lib/keys.js";
 import { state } from "../state.js";
 import { anchorFromRange, blockAt } from "./anchors.js";
 import { paintMarks } from "./marks.js";

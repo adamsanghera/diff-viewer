@@ -4,8 +4,8 @@
  * thread goes through here alike; its anchor type (anchors/) says where it
  * sits and what its card lines up with.
  */
-import { stackCards } from "../lib/card-stack.js";
-import { railHead, railList, threadCard } from "../lib/cards.js";
+import { stackCards } from "../../shared/lib/card-stack.js";
+import { RAIL_MODES, railHead, railList, threadCard } from "../../shared/lib/cards.js";
 import { holdReadingLine } from "../hold.js";
 import { $, autosize, root, state, toast } from "../state.js";
 import { anchorTypeOf, paintMarks } from "./anchors/index.js";
@@ -101,10 +101,10 @@ function renderRail() {
     return;
   }
   const threads = state.comments.threads;
-  head.innerHTML = railHead(threads, { listing: state.comments.listMode });
+  head.innerHTML = railHead(threads, { listing: state.comments.listMode, modes: RAIL_MODES.code, inBar: true });
   if (state.comments.listMode) {
     rail.style.minHeight = "";
-    rail.innerHTML = railList(threads, { active: state.comments.active, batching: batching() });
+    rail.innerHTML = railList(threads, { active: state.comments.active, batching: batching(), empty: "No comments on this branch yet. Click a line number to add one." });
     restoreReplies(rail);
     return;
   }

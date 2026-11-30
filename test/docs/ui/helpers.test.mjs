@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ago, escapeHtml, truncate } from "../../../public/docs/js/lib/format.js";
+import { ago, escapeHtml, truncate } from "../../../public/shared/lib/format.js";
 import { encodePath, relFromPathname, versionFromSearch } from "../../../public/docs/js/lib/paths.js";
 import { placeTick } from "../../../public/docs/js/lib/ticks.js";
 import { buildTree } from "../../../public/docs/js/lib/tree.js";

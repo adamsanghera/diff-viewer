@@ -1,6 +1,6 @@
 /** The file list: its folders, the filter, and showing or hiding it. */
 import { $, getJson, root } from "./dom.js";
-import { escapeHtml } from "./lib/format.js";
+import { escapeHtml } from "../../shared/lib/format.js";
 import { encodePath } from "./lib/paths.js";
 import { buildTree } from "./lib/tree.js";
 import { state } from "./state.js";

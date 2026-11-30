@@ -1,10 +1,10 @@
 /** Wires the comment UI's events to the modules that handle them. */
 import { $, autosize, root } from "../dom.js";
-import { isSubmitKey } from "../lib/keys.js";
+import { isSubmitKey } from "../../../shared/lib/keys.js";
 import { state } from "../state.js";
 import { deleteMessage, deleteThread, discardBatch, sendBatch, sendReply, setThreadStatus, submitComment } from "./actions.js";
 import { threadAtPoint } from "./anchors.js";
-import { openBatchMenu, setBatching } from "./batch.js";
+import { openBatchMenu, setBatching } from "../../../shared/comments/batch.js";
 import { closeComposer, openComposer, updateCommentButton } from "./composer.js";
 import { activate, deactivate, jumpToThread, openClickedCard, openThreadMenu, renderRail, scheduleLayout, updateRailMode } from "./rail.js";
 import { closeVersionsMenu, toggleVersionsMenu } from "./topbar.js";
@@ -97,7 +97,7 @@ export function initComments() {
     const submit = event.target.closest("[data-submit]");
     const chevron = event.target.closest("[data-batch-menu]");
     const choice = event.target.closest("[data-batch-choice]");
-    if (choice) setBatching(choice.dataset.batchChoice === "on");
+    if (choice) setBatching(state.comments, choice.dataset.batchChoice === "on", "mdview.batch");
     openBatchMenu(chevron);
     if (submit?.closest("#composer")) submitComment();
     else if (submit) sendReply(submit.closest(".thread").querySelector("textarea.reply"));

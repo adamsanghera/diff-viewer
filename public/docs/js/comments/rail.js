@@ -1,7 +1,7 @@
 /** The comment rail: docked in the margin beside the doc when there is room, else a drawer. */
 import { $, autosize, openTogglesAround, root } from "../dom.js";
-import { stackCards } from "../lib/card-stack.js";
-import { railHead, railList, threadCard } from "../lib/cards.js";
+import { stackCards } from "../../../shared/lib/card-stack.js";
+import { railHead, railList, threadCard } from "../../../shared/lib/cards.js";
 import { railLayout } from "../lib/layout.js";
 import { SPY_OFFSET_PX } from "../scroll.js";
 import { state } from "../state.js";
@@ -57,7 +57,7 @@ export function renderRail() {
   rail.classList.toggle("listing", listing);
   rail.style.minHeight = "";
   const body = listing
-    ? railList(comments.threads, { active: comments.active, batching: comments.batch, docPath: state.doc?.path ?? "" })
+    ? railList(comments.threads, { active: comments.active, batching: comments.batch, docPath: state.doc?.path ?? "", empty: "No comments on this doc yet. Select some text to add one." })
     : comments.threads
         .filter((t) => comments.ranges.has(t.id))
         .map((t) => threadCard(t, cardOptions(t)))
@@ -123,19 +123,7 @@ export function activate(id, { scroll = false } = {}) {
   if ($("#rail").classList.contains("listing")) $(`#rail .thread[data-thread="${id}"]`)?.scrollIntoView({ block: "nearest" });
 }
 
-/** Opens a card's ⋯ menu, closing any other, or closes them all with null. Returns whether a menu was open before. */
-export function openThreadMenu(button) {
-  let wasOpen = false;
-  for (const other of document.querySelectorAll('#rail [data-action="thread-menu"]')) {
-    const expanded = other.getAttribute("aria-expanded") === "true";
-    const open = other === button && !expanded;
-    wasOpen ||= expanded;
-    other.setAttribute("aria-expanded", String(open));
-    other.nextElementSibling.hidden = !open;
-    other.closest(".thread").classList.toggle("menu-open", open);
-  }
-  return wasOpen;
-}
+export { openThreadMenu } from "../../../shared/comments/menus.js";
 
 export function deactivate() {
   if (state.comments.active === null) return false;

@@ -1,6 +1,6 @@
 /** The comment controls in the top bar: the comments button, the batch bar, and the version chip and menu. */
 import { $, getJson, toast } from "../dom.js";
-import { ago } from "../lib/format.js";
+import { ago } from "../../../shared/lib/format.js";
 import { encodePath } from "../lib/paths.js";
 import { state } from "../state.js";
 

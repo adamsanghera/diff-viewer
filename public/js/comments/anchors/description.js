@@ -1,7 +1,7 @@
 /** Threads on a passage of a branch's or a stack's description, rendered above its diff. */
 import { $, state } from "../../state.js";
 import { markOf, placedThreads } from "../model.js";
-import { blockAnchors } from "./blocks.js";
+import { blockAnchors } from "../../../shared/comments/blocks.js";
 
 export const descriptionBlocks = blockAnchors({ root: () => $("#description-body"), name: "dv-description" });
 

@@ -9,18 +9,19 @@
  * quote's offset in the block's own text. Highlights use the CSS Custom
  * Highlight API, so marking text never touches the rendered DOM.
  */
-import { findQuote } from "../../lib/quote.js";
+import { findQuote } from "../lib/quote.js";
 
 const MARKS = ["open", "turn", "suggested", "pending"];
 
 /**
  * Block anchoring inside the element `root()` returns. `decorations` is a
  * selector for elements the renderer adds that are not the doc's text (a
- * heading's anchor link, a code block's copy button). Highlights register as
- * `<name>-open`, `<name>-active` and so on, for `::highlight()` rules.
+ * heading's anchor link, a code block's copy button). With a `name`, it
+ * paints highlights too, registered as `<name>-open`, `<name>-active` and
+ * so on for `::highlight()` rules; a page that paints its own leaves it out.
  */
-export function blockAnchors({ root, name, decorations = null }) {
-  const highlights = "highlights" in CSS ? Object.fromEntries([...MARKS, "active"].map((mark) => [mark, new Highlight()])) : null;
+export function blockAnchors({ root, name = null, decorations = null }) {
+  const highlights = name && "highlights" in CSS ? Object.fromEntries([...MARKS, "active"].map((mark) => [mark, new Highlight()])) : null;
   if (highlights) {
     highlights.active.priority = 1;
     for (const [mark, highlight] of Object.entries(highlights)) CSS.highlights.set(`${name}-${mark}`, highlight);

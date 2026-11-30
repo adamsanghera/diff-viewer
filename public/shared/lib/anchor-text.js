@@ -1,9 +1,17 @@
 /**
  * What each kind of anchor says about a thread in its card: where it sits,
  * the text it was made on, and what that text became once it is outdated.
- * The card's HTML (cards.js) is the same for every kind; only these parts
- * differ. Pure, so the unit tests import it directly. Where a thread shows
- * on the page is up to its anchor type in comments/anchors/.
+ * The card's HTML (cards.js) is the same for every kind and on every page;
+ * only these parts differ. Pure, so the unit tests import it directly.
+ * Where a thread shows on the page is up to the page's anchor types.
+ *
+ * Each kind has: `label(t)`, where the thread sits in words, or null to
+ * say nothing; `noun` and `plural`, what changes ("Its lines have", "Its
+ * text has"); `versionOf`, whose version a chip names; `excerpt(t)` and
+ * `showsExcerpt(t, {listed})`, the text it was made on and when to show
+ * it; and `nowReads(t, context)`, an outdated thread's note on what its
+ * text became. `context` is what the card was asked to draw with, such as
+ * the doc's path.
  */
 import { escapeHtml, truncate } from "./format.js";
 
@@ -19,6 +27,7 @@ const lines = {
     return `${file}${t.side === "old" ? " (old)" : ""}:${range}`;
   },
   noun: "lines",
+  plural: true,
   excerpt(t) {
     const marked = t.excerpt.filter((l) => l.marked);
     if (!marked.length) return "";
@@ -36,6 +45,7 @@ const lines = {
 const file = {
   label: (t) => t.path.split("/").pop(),
   noun: "lines",
+  plural: true,
   excerpt: lines.excerpt,
   showsExcerpt: lines.showsExcerpt,
   nowReads: () => "",
@@ -45,6 +55,7 @@ const file = {
 const description = {
   label: (t) => (t.heading ? `description · ${t.heading}` : "description"),
   noun: "paragraph",
+  plural: false,
   versionOf: "description ",
   excerpt: (t) => (t.quote ? `<blockquote class="thread-quote">${escapeHtml(t.quote)}</blockquote>` : ""),
   showsExcerpt: () => true,
@@ -58,12 +69,27 @@ const description = {
 const branch = {
   label: () => "whole branch",
   noun: "lines",
+  plural: true,
   excerpt: () => "",
   showsExcerpt: () => false,
   nowReads: () => "",
 };
 
-export const ANCHOR_TEXT = { lines, file, description, branch };
+/** A passage in a Markdown doc in the docs view. Its card needs no label: the doc is the page. */
+const doc = {
+  label: () => null,
+  noun: "text",
+  plural: false,
+  excerpt: description.excerpt,
+  showsExcerpt: () => true,
+  nowReads(t, { docPath = "" } = {}) {
+    const text = t.nowReads ? `<strong>Now reads:</strong> ${escapeHtml(oneLine(t.nowReads.source))}` : "<strong>Its text was removed or rewritten.</strong>";
+    const href = `/view/${docPath.split("/").map(encodeURIComponent).join("/")}?v=${t.madeOn.seq}`;
+    return `<p class="now-reads">${text} <a href="${href}" data-thread-link="${t.id}">View in v${t.madeOn.seq}</a></p>`;
+  },
+};
+
+export const ANCHOR_TEXT = { lines, file, description, branch, doc };
 
 /** The text parts for a thread's kind of anchor. */
 export function anchorText(t) {
@@ -72,7 +98,7 @@ export function anchorText(t) {
   return text;
 }
 
-/** Where a thread sits, in words: "app.js:12-14", "app.js (old):9", "app.js", "description · Why", or "whole branch". */
+/** Where a thread sits, in words: "app.js:12-14", "app.js (old):9", "app.js", "description · Why", "whole branch", or null. */
 export function anchorLabel(t) {
   return anchorText(t).label(t);
 }

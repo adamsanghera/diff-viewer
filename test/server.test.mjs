@@ -153,7 +153,7 @@ test("requests naming another host, or other methods, are refused", async () => 
   const unknown = await get("/api/diff?branch=nope");
   assert.deepEqual([unknown.status, unknown.body.error], [400, "No local branch named nope."]);
   const page = await get("/view");
-  assert.match(page.headers.get("content-security-policy"), /script-src http:\/\/127\.0\.0\.1:\d+\/static\/js\/ http:\/\/127\.0\.0\.1:\d+\/vendor\//);
+  assert.match(page.headers.get("content-security-policy"), /script-src http:\/\/127\.0\.0\.1:\d+\/static\/js\/ http:\/\/127\.0\.0\.1:\d+\/static\/shared\/ http:\/\/127\.0\.0\.1:\d+\/vendor\//);
 });
 
 /** A server with a store of its own, and a post() that writes the way the page does. */

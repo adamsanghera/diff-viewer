@@ -86,6 +86,6 @@ npm test               # everything; the browser tests drive headless Chrome and
 npm run test:browser   # just the browser tests
 ```
 
-The viewer is ES modules under `public/docs/js/`, which the browser loads as they are. `public/docs/js/lib/` holds the parts that never touch the page, so the unit tests in `test/docs/ui/` import them directly. The stylesheet is split into files under `public/docs/styles/`, in the order `index.css` imports them, and the server inlines them into `/static/style.css` on every request: there is no build step, and a CSS edit shows on reload. Browser tests look for Chrome at its macOS path, or at `MDVIEW_CHROME` (or `GALLEY_CHROME`).
+The viewer is ES modules under `public/docs/js/`, which the browser loads as they are. `public/docs/js/lib/` holds the parts that never touch the page, so the unit tests in `test/docs/ui/` import them directly. The comment cards, submit button, batch mode, menus and block anchoring are shared with galley's page, in `public/shared/`, which this server hands out under `/static/shared/` beside its own `/static/docs/`. The stylesheet is split into files under `public/docs/styles/`, in the order `index.css` imports them, and the server inlines them into `/static/style.css` on every request: there is no build step, and a CSS edit shows on reload. Browser tests look for Chrome at its macOS path, or at `MDVIEW_CHROME` (or `GALLEY_CHROME`).
 
 Changes under `public/` show on a page reload. Changes under `lib/` need running viewers restarted.

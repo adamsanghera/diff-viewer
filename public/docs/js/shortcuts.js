@@ -1,6 +1,6 @@
 /** Keyboard shortcuts: ⌘⇧M comments, / filters files, \ toggles the file list, Escape closes things. */
 import { $, root } from "./dom.js";
-import { openBatchMenu } from "./comments/batch.js";
+import { openBatchMenu } from "../../shared/comments/batch.js";
 import { closeComposer, openComposer } from "./comments/composer.js";
 import { deactivate, openThreadMenu } from "./comments/rail.js";
 import { closeVersionsMenu } from "./comments/topbar.js";

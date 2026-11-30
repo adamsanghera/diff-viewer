@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { findQuote } from "../../../public/docs/js/lib/quote.js";
+import { findQuote } from "../../../public/shared/lib/quote.js";
 
 test("a quote matches across reflowed whitespace, and the span covers the original text", () => {
   const text = "Every  part\nof the helper";

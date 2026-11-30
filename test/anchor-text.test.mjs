@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { anchorLabel, anchorText } from "../public/js/lib/anchor-text.js";
-import { threadCard } from "../public/js/lib/cards.js";
+import { anchorLabel, anchorText } from "../public/shared/lib/anchor-text.js";
+import { threadCard } from "../public/shared/lib/cards.js";
 
 const message = { id: 1, author: "adam", authorKind: "human", createdAt: "2026-11-02T19:00:00Z", versionSeq: 1, bodyHtml: "<p>hi</p>" };
 const base = { id: 7, status: "open", state: "current", waitingOn: "agent", pending: false, messages: [message], madeOn: { seq: 2 } };

@@ -1,6 +1,6 @@
 /** The document: loading and rendering it, its outline and breadcrumbs, and live reload. */
 import { $, copyText, getJson, openTogglesAround, root } from "./dom.js";
-import { ago, escapeHtml } from "./lib/format.js";
+import { ago, escapeHtml } from "../../shared/lib/format.js";
 import { encodePath } from "./lib/paths.js";
 import { scheduleScrollUpdate, updateScroll } from "./scroll.js";
 import { expandAncestors, refreshTree, renderTree, revealActiveFile } from "./sidebar.js";

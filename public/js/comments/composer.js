@@ -3,8 +3,8 @@
  * the whole branch, or a passage of the description (from the floating
  * Comment button beside a text selection).
  */
-import { anchorLabel } from "../lib/cards.js";
-import { submitButton } from "../lib/keys.js";
+import { anchorLabel } from "../../shared/lib/cards.js";
+import { submitButton } from "../../shared/lib/keys.js";
 import { $, autosize, postJson, state, toast } from "../state.js";
 import { descriptionBlocks } from "./anchors/description.js";
 import { commentHooks } from "./hooks.js";

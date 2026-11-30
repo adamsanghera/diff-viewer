@@ -9,7 +9,7 @@
  * the marks are applied again after each one. Inline, a thread's card is
  * one of Pierre's line annotations, under its last line.
  */
-import { threadCard } from "../../lib/cards.js";
+import { threadCard } from "../../../shared/lib/cards.js";
 import { $, PIERRE_SIDE, SIDE_OF, state, toast } from "../../state.js";
 import { openComposer } from "../composer.js";
 import { batching, markOf, placedThreads } from "../model.js";

@@ -1,6 +1,6 @@
 /** Comment marks: highlights in the text, and ticks on the outline's line. */
 import { $ } from "../dom.js";
-import { escapeHtml, truncate } from "../lib/format.js";
+import { escapeHtml, truncate } from "../../../shared/lib/format.js";
 import { placeTick } from "../lib/ticks.js";
 import { state, threadById } from "../state.js";
 import { visibleRect } from "./anchors.js";

@@ -124,11 +124,11 @@ test("files outside the root are refused", async () => {
   ].forEach((res) => assert.equal(res.status, 403));
 });
 
-test("the viewer page may run scripts only from /static/js/", async () => {
+test("the viewer page may run scripts only from its own modules and the ones it shares with galley's", async () => {
   const res = await get("/view/notes/plan.md");
   const policy = res.headers["content-security-policy"];
 
-  assert.match(policy, new RegExp(`script-src http://127\\.0\\.0\\.1:${port}/static/js/(;|$)`));
+  assert.match(policy, new RegExp(`script-src http://127\\.0\\.0\\.1:${port}/static/docs/js/ http://127\\.0\\.0\\.1:${port}/static/shared/(;|$)`));
   assert.match(policy, /object-src 'none'/);
   assert.match(policy, /frame-ancestors 'none'/);
   assert.doesNotMatch(policy, /unsafe-eval|script-src[^;]*'unsafe-inline'/);
@@ -334,4 +334,12 @@ test("the stylesheet is served as one bundle of the files under public/styles", 
   assert.match(res.headers["content-type"], /^text\/css/);
   assert.match(res.body, /\/\* tokens\.css \*\/\n:root \{/);
   assert.doesNotMatch(res.body, /@import/);
+});
+
+test("/static/ serves the page's own files and the shared modules, and nothing else of galley's", async () => {
+  assert.equal((await get("/static/docs/js/main.js")).status, 200);
+  assert.equal((await get("/static/shared/lib/cards.js")).status, 200);
+  assert.equal((await get("/static/js/main.js")).status, 404, "galley's own page is not the docs view's to serve");
+  assert.equal((await get("/static/docs/%2e%2e/js/main.js")).status, 404, "a folder cannot be climbed out of");
+  assert.equal((await get("/static/shared/%2e%2e/%2e%2e/package.json")).status, 404);
 });

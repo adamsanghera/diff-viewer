@@ -8,14 +8,14 @@
  * module wires the page's events to them and is what the rest of the page
  * imports.
  */
-import { isSubmitKey } from "../lib/keys.js";
+import { isSubmitKey } from "../../shared/lib/keys.js";
 import { $, autosize, state } from "../state.js";
 import { act, sendReply } from "./actions.js";
 import { descriptionBlocks } from "./anchors/description.js";
-import { openBatchMenu, setBatching } from "./batch.js";
+import { openBatchMenu, setBatching } from "../../shared/comments/batch.js";
 import { closeComposer, commentOnSelection, openComposer, submitComment, updateCommentButton } from "./composer.js";
 import { commentHooks } from "./hooks.js";
-import { openThreadMenu } from "./menus.js";
+import { openThreadMenu } from "../../shared/comments/menus.js";
 import { batching } from "./model.js";
 import { activate, deactivate, openClickedCard, renderComments, scheduleLayout, toggleMargin } from "./rail.js";
 import { toggleVersions } from "./topbar.js";
@@ -96,7 +96,7 @@ export function initComments() {
     const chevron = event.target.closest?.("[data-batch-menu]");
     const choice = event.target.closest?.("[data-batch-choice]");
     if (choice) {
-      setBatching(choice.dataset.batchChoice === "on");
+      setBatching(state.comments, choice.dataset.batchChoice === "on", "galley.batch");
       openBatchMenu(null);
     } else if (chevron) {
       openBatchMenu(chevron);
