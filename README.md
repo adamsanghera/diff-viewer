@@ -119,4 +119,4 @@ npm run test:browser   # just the browser tests
 GALLEY_TRACE=1 galley   # log every git call and how long it took
 ```
 
-The page is plain ES modules under `public/js/`, with no build step of its own; only Pierre's renderer is bundled. Changes under `public/` show on reload, and changes under `lib/` need the viewer restarted. Browser tests look for Chrome at its macOS path, or at `GALLEY_CHROME`.
+The page is plain ES modules under `public/js/`, with no build step of its own; only Pierre's renderer is bundled. Comments live in `public/js/comments/`, cut the way mdview's are: one module per part of the UI, and one anchor type per kind of thread in `comments/anchors/` (`index.js` says what an anchor type answers). What a card says about each kind is `lib/anchor-text.js`. Changes under `public/` show on reload, and changes under `lib/` need the viewer restarted. Browser tests look for Chrome at its macOS path, or at `GALLEY_CHROME`.

@@ -1,8 +1,13 @@
-/** The comment threads' HTML: cards, the rail's header, and the grouped list. Adapted from mdview's. */
-import { ago, escapeHtml, truncate } from "./format.js";
+/**
+ * The comment threads' HTML: cards, the rail's header, and the grouped list,
+ * the same for every kind of anchor. What a kind says about where a thread
+ * sits comes from anchor-text.js. Adapted from mdview's.
+ */
+import { anchorLabel, anchorText } from "./anchor-text.js";
+import { ago, escapeHtml } from "./format.js";
 import { submitButton } from "./keys.js";
 
-const NOW_READS_PREVIEW_CHARS = 140;
+export { anchorLabel };
 
 // The list view's sections, in order. Each thread goes in the first one that takes it.
 export const GROUPS = [
@@ -13,24 +18,13 @@ export const GROUPS = [
   ["Resolved", () => true],
 ];
 
-/** Where a thread sits, in words: "app.js:12-14", "app.js (old side):9", "app.js", or "whole branch". */
-export function anchorLabel(t) {
-  if (t.kind === "description") return t.heading ? `description · ${t.heading}` : "description";
-  if (t.kind === "branch") return "whole branch";
-  const file = t.path.split("/").pop();
-  if (t.kind === "file") return file;
-  const lines = t.startLine === t.endLine ? `${t.startLine}` : `${t.startLine}-${t.endLine}`;
-  return `${file}${t.side === "old" ? " (old)" : ""}:${lines}`;
-}
-
 function threadChips(t) {
   const chips = [];
   if (t.pending) chips.push('<span class="chip" title="In your batch. Agents see it after you send.">Pending</span>');
   if (t.status === "suggested") chips.push('<span class="chip chip-suggested">Agent suggests resolving</span>');
   if (t.status === "open" && t.waitingOn === "human") chips.push('<span class="chip chip-turn" title="The agent answered. This waits on you.">Your turn</span>');
   if (t.status === "resolved") chips.push('<span class="chip">Resolved</span>');
-  const of = t.kind === "description" ? "description " : "";
-  const what = t.kind === "description" ? "paragraph" : "lines";
+  const { versionOf: of = "", noun: what } = anchorText(t);
   if (t.state === "carried") chips.push(`<span class="chip" title="Made on ${of}v${t.madeOn.seq}. Its ${what} have not changed since.">from ${of}v${t.madeOn.seq}</span>`);
   if (t.state === "outdated") chips.push(`<span class="chip chip-outdated" title="Its ${what} changed after ${of}v${t.madeOn.seq}.">outdated · made on ${of}v${t.madeOn.seq}</span>`);
   return chips.join("");
@@ -77,25 +71,15 @@ function threadControls(t, batching) {
     <div class="thread-actions"><div class="thread-actions-end">${submitButton(batching, { now: "Reply", primary: false })}${reopen}</div></div>`;
 }
 
-/** For an outdated thread: what its lines became, and a link to the version it was made on. */
+/** For an outdated thread: what its text became, as its kind of anchor says it. */
 function nowReads(t) {
-  if (t.state === "outdated" && t.kind === "description") {
-    const text = t.nowReads ? `<strong>Now reads:</strong> ${escapeHtml(truncate(t.nowReads.text.replace(/\s+/g, " "), NOW_READS_PREVIEW_CHARS))}` : "<strong>Its paragraph was removed or rewritten.</strong>";
-    return `<p class="now-reads">${text}</p>`;
-  }
-  if (t.state !== "outdated" || t.kind !== "lines") return "";
-  const text = t.nowReads
-    ? `<strong>Now reads:</strong> <code>${escapeHtml(truncate(t.nowReads.text.replace(/\s+/g, " "), NOW_READS_PREVIEW_CHARS))}</code>`
-    : "<strong>Its lines were removed or rewritten.</strong>";
-  return `<p class="now-reads">${text} <button class="link" type="button" data-action="version" data-seq="${t.madeOn.seq}">View v${t.madeOn.seq}</button></p>`;
+  return t.state === "outdated" ? anchorText(t).nowReads(t) : "";
 }
 
-/** The lines a thread was made on, as they read then, for outdated cards and the list. */
-function excerpt(t) {
-  if (t.kind === "description") return t.quote ? `<blockquote class="thread-quote">${escapeHtml(t.quote)}</blockquote>` : "";
-  const marked = t.excerpt.filter((l) => l.marked);
-  if (!marked.length) return "";
-  return `<pre class="thread-excerpt">${marked.map((l) => escapeHtml(l.text)).join("\n")}</pre>`;
+/** The text a thread was made on, as it read then, where its kind of anchor shows it: in the list, and on outdated cards. */
+function excerpt(t, listed) {
+  const text = anchorText(t);
+  return text.showsExcerpt(t, { listed }) ? text.excerpt(t) : "";
 }
 
 /**
@@ -109,7 +93,7 @@ export function threadCard(t, { expanded = false, batching = false, listed = fal
   const hidden = t.messages.length - shown.length;
   if (hidden) items.splice(1, 0, `<li class="message more">${hidden} more</li>`);
   const where = listed ? `<span class="thread-where">${escapeHtml(anchorLabel(t))}</span>` : "";
-  const lines = listed || t.state === "outdated" || t.kind === "description" ? excerpt(t) : "";
+  const lines = excerpt(t, listed);
   return `<section class="thread${expanded ? " expanded" : ""}" data-thread="${t.id}" data-status="${t.status}" data-pending="${t.pending}" data-turn="${t.waitingOn ?? ""}">
     <header class="thread-head"><span class="thread-id">#${t.id}</span>${where}${threadChips(t)}<span class="thread-head-end">${resolveButton(t)}${threadMenu()}</span></header>
     ${lines}
