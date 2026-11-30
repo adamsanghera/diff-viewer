@@ -25,7 +25,7 @@ export function renderOverview() {
       · ${sum(branches, "files")} files <span class="add">+${sum(branches, "additions")}</span> <span class="del">−${sum(branches, "deletions")}</span>
     </p>`;
   $("#branch-name").textContent = "Overview";
-  document.title = `Overview · ${state.stackOf} · diffview`;
+  document.title = `Overview · ${state.stackOf} · galley`;
   $("#comment-branch").hidden = !(state.comments.enabled && entry);
   $("#comment-branch").textContent = "Comment on the whole stack";
 

@@ -41,3 +41,13 @@ test(".gitattributes marks or unmarks files, and wins over the guess", async () 
     },
   );
 });
+
+test("galley-test marks tests as diffview-test did, and wins over it", async () => {
+  const repo = makeRepo();
+  repo.write(".gitattributes", ["e2e/** galley-test", "spec/** diffview-test", "src/both.test.js diffview-test -galley-test", ""].join("\n"));
+  assert.deepEqual(await kindsOf(repo, ["e2e/login.js", "spec/x.js", "src/both.test.js"]), {
+    "e2e/login.js": "test",
+    "spec/x.js": "test",
+    "src/both.test.js": null,
+  });
+});

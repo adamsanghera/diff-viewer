@@ -5,7 +5,7 @@ const THEMES = ["auto", "light", "dark"];
 export const PREFERS_DARK = matchMedia("(prefers-color-scheme: dark)");
 
 export function applyTheme() {
-  const pref = localStorage.getItem("diffview.theme") || "auto";
+  const pref = localStorage.getItem("galley.theme") || "auto";
   const dark = pref === "dark" || (pref === "auto" && PREFERS_DARK.matches);
   root.dataset.theme = dark ? "dark" : "light";
   $("#theme").dataset.pref = pref;
@@ -14,7 +14,7 @@ export function applyTheme() {
 }
 
 export function cycleTheme() {
-  const pref = localStorage.getItem("diffview.theme") || "auto";
-  localStorage.setItem("diffview.theme", THEMES[(THEMES.indexOf(pref) + 1) % THEMES.length]);
+  const pref = localStorage.getItem("galley.theme") || "auto";
+  localStorage.setItem("galley.theme", THEMES[(THEMES.indexOf(pref) + 1) % THEMES.length]);
   applyTheme();
 }

@@ -70,7 +70,7 @@ test("a branch tracked onto a stale trunk is too large to show, and diffs right 
 test("the warm-up logs a failure once, and again only when it changes or after a warm-up succeeds", async () => {
   const logged = [];
   const consoleError = console.error;
-  console.error = (message) => logged.push(message.replace("diffview: could not pre-compute diffs: ", ""));
+  console.error = (message) => logged.push(message.replace("galley: could not pre-compute diffs: ", ""));
   try {
     let failure = "boom";
     const listeners = [];
@@ -163,7 +163,7 @@ async function serveWithStore(repo) {
 
 /** As serveWithStore, also handing back the store, for writes an agent would make. */
 async function serveWithStoreAndHandle(repo) {
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), "diffview-writes-"));
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "galley-writes-"));
   const store = await openStore(home);
   const started = { ...(await startServer({ dir: repo.dir, port: 4900, store })), store };
   servers.push(started);
@@ -224,7 +224,7 @@ test("a description renders from its file without raw HTML, and the page comment
   const repo = stackRepo();
   const { post, get, store, repo: served } = await serveWithStoreAndHandle(repo);
   assert.equal((await get("/api/description?branch=b")).description, null);
-  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "diffview-desc-")), "b.md");
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "galley-desc-")), "b.md");
   fs.writeFileSync(file, "---\ntitle: Two\n---\n## Why\n\nWe need *two*.\n\n<script>alert(1)</script>\n");
   const written = store.linkDescription(served.commonDir, "b", file, { name: "agent", kind: "agent" });
   const { description } = await get("/api/description?branch=b");
@@ -247,7 +247,7 @@ test("a description renders from its file without raw HTML, and the page comment
 test("an edit to a description file outside the repo reaches the page's live-reload stream", async () => {
   const repo = stackRepo();
   const { get, store, repo: served, port } = await serveWithStoreAndHandle(repo);
-  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "diffview-desc-")), "b.md");
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "galley-desc-")), "b.md");
   fs.writeFileSync(file, "First.\n");
   store.linkDescription(served.commonDir, "b", file, { name: "agent", kind: "agent" });
   await get("/api/description?branch=b");
@@ -271,7 +271,7 @@ test("an edit to a description file outside the repo reaches the page's live-rel
 
 test("the doorbell rings when another process writes to the store", async () => {
   const repo = stackRepo();
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), "diffview-doorbell-"));
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "galley-doorbell-"));
   const started = await startServer({ dir: repo.dir, port: 4900, store: await openStore(home) });
   servers.push(started);
   const rang = new Promise((resolve, reject) => {

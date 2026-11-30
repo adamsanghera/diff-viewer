@@ -24,13 +24,13 @@ export function renderDescription() {
   if (!d) {
     box.classList.add("empty");
     box.innerHTML = state.overview
-      ? `<p class="faint">No stack description yet. The agent writing this stack links a Markdown file with <code>diffview describe --stack &lt;file&gt;</code>: what the stack is for and how its branches fit together.</p>`
-      : `<p class="faint">No description yet. The agent writing this branch links a Markdown file with <code>diffview describe &lt;file&gt;</code>; it becomes the PR's body.</p>`;
+      ? `<p class="faint">No stack description yet. The agent writing this stack links a Markdown file with <code>galley describe --stack &lt;file&gt;</code>: what the stack is for and how its branches fit together.</p>`
+      : `<p class="faint">No description yet. The agent writing this branch links a Markdown file with <code>galley describe &lt;file&gt;</code>; it becomes the PR's body.</p>`;
     return;
   }
   if (d.missing) {
     box.classList.add("empty");
-    box.innerHTML = `<p class="faint">The description file is missing: <code>${escapeHtml(d.shownPath)}</code> (${escapeHtml(d.reason)}). Restore it, or link another with <code>diffview describe</code>.</p>`;
+    box.innerHTML = `<p class="faint">The description file is missing: <code>${escapeHtml(d.shownPath)}</code> (${escapeHtml(d.reason)}). Restore it, or link another with <code>galley describe</code>.</p>`;
     return;
   }
   box.classList.remove("empty");

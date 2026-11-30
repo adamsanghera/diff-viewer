@@ -119,7 +119,7 @@ test("a diff too large to show says how large, where its base came from, and wha
     size: document.querySelector('.stack-row[data-branch="feat/a"] .stack-size')?.innerText,
   }));
   assert.match(shown.notice, /This diff is too large to show/);
-  assert.match(shown.notice, /It changes 2 files across 1 commit, from \w+ to \w+, so its base looks stale\. diffview took that base from the branch's git history\./);
+  assert.match(shown.notice, /It changes 2 files across 1 commit, from \w+ to \w+, so its base looks stale\. galley took that base from the branch's git history\./);
   assert.match(shown.notice, /Fast-forward your trunk/);
   assert.equal(shown.tree, "Too many files to list");
   assert.match(shown.head, /diff too large to show/);
@@ -142,7 +142,7 @@ test("s shows and hides the stack and f the files, each on its own; with both hi
   assert.deepEqual(await shown(), [false, false, false]);
   await press("s");
   assert.deepEqual(await shown(), [true, false, true]);
-  assert.equal(await page.eval(() => localStorage.getItem("diffview.panel.files")), "hidden", "the choice is kept for the next visit");
+  assert.equal(await page.eval(() => localStorage.getItem("galley.panel.files")), "hidden", "the choice is kept for the next visit");
   await press("f");
   assert.deepEqual(await shown(), [true, true, true]);
 });
@@ -268,7 +268,7 @@ test("Auto shows split diffs in a wide window and one column in a narrow one", o
 test("with ?perf, a load reports its requests' server and git time, and its render time", options, async () => {
   const { page } = await openViewer();
   await page.goto(`${await page.eval(() => location.origin)}/view?perf`);
-  const load = await page.waitFor(() => globalThis.diffviewPerf?.loads[0], { what: "a load report" });
+  const load = await page.waitFor(() => globalThis.galleyPerf?.loads[0], { what: "a load report" });
   const diff = load.rows.find((r) => r.request === "/api/diff");
   assert.ok(diff && diff.gitMs > 0 && diff.serverMs > 0, JSON.stringify(load.rows));
   assert.ok(load.rows.some((r) => r.request === "render files"), JSON.stringify(load.rows));
@@ -319,4 +319,31 @@ test("a commit shows up without a reload, and an uncommitted edit never does", o
   repo.commit("four");
   await page.waitFor(() => document.querySelector(".file-diff > *")?.shadowRoot?.textContent.includes("const b = 4;"), { timeout: 10000, what: "the commit" });
   assert.match(await added(), /const b = 4;/);
+});
+
+test("choices saved under diffview's keys carry over to galley's, once", options, async () => {
+  const { page } = await openViewer();
+  const url = await page.eval(() => location.href);
+  await page.eval(() => {
+    localStorage.clear();
+    localStorage.setItem("diffview.theme", "dark");
+    localStorage.setItem("diffview.panel.files", "hidden");
+    localStorage.setItem("galley.panel.stack", "hidden");
+    localStorage.setItem("diffview.panel.stack", "shown");
+  });
+  await page.goto(url);
+  await page.waitFor(() => document.querySelector(".file-diff > *")?.shadowRoot?.querySelector("[data-line]"), { what: "a rendered diff" });
+  const after = await page.eval(() => ({
+    keys: Object.fromEntries(Object.keys(localStorage).sort().map((k) => [k, localStorage.getItem(k)])),
+    theme: document.documentElement.dataset.theme,
+    noFiles: document.documentElement.classList.contains("no-files"),
+    noStack: document.documentElement.classList.contains("no-stack"),
+  }));
+  assert.equal(after.theme, "dark");
+  assert.equal(after.noFiles, true);
+  assert.equal(after.noStack, true, "a choice already saved under galley's key wins");
+  assert.deepEqual(
+    Object.fromEntries(Object.entries(after.keys).filter(([k]) => k.startsWith("diffview.") || ["galley.theme", "galley.panel.files", "galley.panel.stack"].includes(k))),
+    { "galley.panel.files": "hidden", "galley.panel.stack": "hidden", "galley.theme": "dark" },
+  );
 });

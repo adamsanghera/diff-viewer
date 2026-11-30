@@ -64,7 +64,7 @@ export function applyLayout() {
 
 export function setLayout(layout) {
   state.layout = layout;
-  localStorage.setItem("diffview.layout", layout);
+  localStorage.setItem("galley.layout", layout);
   for (const button of document.querySelectorAll("[data-layout]")) button.setAttribute("aria-pressed", String(button.dataset.layout === layout));
   applyLayout();
 }
@@ -173,7 +173,7 @@ function parsedByPath(patch) {
 }
 
 /**
- * Renders the branch's files, measured as "diffview:render-files" for ?perf and
+ * Renders the branch's files, measured as "galley:render-files" for ?perf and
  * DevTools' Performance panel. The measure is the paint, after the whole-file
  * blobs are in. Callers that show something derived from this paint, such as
  * the version chip, wait for the returned promise: the chip and the lines
@@ -201,11 +201,11 @@ function visibleFilesReady() {
 }
 
 function paintNow(generation) {
-  performance.mark("diffview:render-files-start");
+  performance.mark("galley:render-files-start");
   try {
     renderFileViews(generation);
   } finally {
-    if (generation === renderGeneration) performance.measure("diffview:render-files", "diffview:render-files-start");
+    if (generation === renderGeneration) performance.measure("galley:render-files", "galley:render-files-start");
   }
   return Promise.resolve();
 }
@@ -328,7 +328,7 @@ function tooLargeNotice({ tooLarge, entry }) {
   const count = (n, noun) => `${n.toLocaleString()} ${noun}${n === 1 ? "" : "s"}`;
   return `<div class="diff-notice">
     <h2>This diff is too large to show</h2>
-    <p>It changes ${count(tooLarge.files, "file")} across ${count(tooLarge.commits, "commit")}, from <code>${shortSha(tooLarge.base)}</code> to <code>${shortSha(tooLarge.head)}</code>, so its base looks stale. diffview took that base from ${escapeHtml(from)}.</p>
+    <p>It changes ${count(tooLarge.files, "file")} across ${count(tooLarge.commits, "commit")}, from <code>${shortSha(tooLarge.base)}</code> to <code>${shortSha(tooLarge.head)}</code>, so its base looks stale. galley took that base from ${escapeHtml(from)}.</p>
     <p>${onTrunk ? "Fast-forward your trunk, then restack or re-track the branch onto it." : "Restack the branch onto its parent."}</p>
   </div>`;
 }

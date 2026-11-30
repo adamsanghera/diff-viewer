@@ -21,14 +21,14 @@ export const state = {
   version: null,
   /** Per rendered file: {file, fileDiff, view, options, section}. */
   views: [],
-  layout: localStorage.getItem("diffview.layout") || "auto",
+  layout: localStorage.getItem("galley.layout") || "auto",
   diffStyle: null,
   comments: {
     enabled: false,
     threads: [],
     pendingCount: 0,
     /** Whether new comments and replies go into the batch: the sticky "Add to batch" checkbox. */
-    batch: localStorage.getItem("diffview.batch") === "on",
+    batch: localStorage.getItem("galley.batch") === "on",
     viewed: {},
     /** The branch shown's own viewed mark, {branch, mark}: mark "viewed", "changed" or null. */
     branchViewed: null,
@@ -37,8 +37,8 @@ export const state = {
     /** Set once the margin has held a thread on the branch shown, so resolving the last one does not take the margin away and reflow the diff. */
     railHeld: false,
     /** The person's choice with c: "shown" keeps the margin even with no threads, "hidden" keeps it away; null leaves it to the threads. */
-    margin: localStorage.getItem("diffview.margin"),
-    inline: localStorage.getItem("diffview.threads") === "inline",
+    margin: localStorage.getItem("galley.margin"),
+    inline: localStorage.getItem("galley.threads") === "inline",
     composer: null,
     replyText: new Map(),
   },

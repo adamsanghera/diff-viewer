@@ -16,7 +16,7 @@ const PANELS = { stack: "no-stack", files: "no-files" };
 function togglePanel(panel) {
   holdReadingLine(() => {
     const hidden = root.classList.toggle(PANELS[panel]);
-    localStorage.setItem(`diffview.panel.${panel}`, hidden ? "hidden" : "shown");
+    localStorage.setItem(`galley.panel.${panel}`, hidden ? "hidden" : "shown");
   });
 }
 

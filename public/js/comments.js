@@ -51,7 +51,7 @@ export const commentHooks = { renderFiles() {}, rerenderFiles() {}, setCollapsed
 
 // Whether new comments and replies go into the batch: the sticky "Add to batch" checkbox.
 const batching = () => state.comments.batch;
-const BATCH_KEY = "diffview.batch";
+const BATCH_KEY = "galley.batch";
 
 /** Sets the batch mode, keeps it for the next visit, and brings every submit button, its menu and the key hints up to date. */
 function setBatching(batch) {
@@ -104,8 +104,8 @@ function railShown() {
 
 function setMargin(margin) {
   state.comments.margin = margin;
-  if (margin) localStorage.setItem("diffview.margin", margin);
-  else localStorage.removeItem("diffview.margin");
+  if (margin) localStorage.setItem("galley.margin", margin);
+  else localStorage.removeItem("galley.margin");
 }
 
 /** `c`: shows or hides the comment margin, and remembers the choice. */
@@ -846,7 +846,7 @@ export function initComments() {
 /** `i`: threads in the margin rail, or inline under their lines. */
 export function toggleInline() {
   state.comments.inline = !state.comments.inline;
-  localStorage.setItem("diffview.threads", state.comments.inline ? "inline" : "rail");
+  localStorage.setItem("galley.threads", state.comments.inline ? "inline" : "rail");
   toast(state.comments.inline ? "Threads inline" : "Threads in the margin");
   holdReadingLine(() => {
     renderComments();

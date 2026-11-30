@@ -11,7 +11,7 @@
  */
 import { state } from "./state.js";
 
-const STORAGE_KEY = "diffview.filters";
+const STORAGE_KEY = "galley.filters";
 // Tests and generated files start hidden, so a branch reads as its code.
 const DEFAULTS = { kind: "code", hideViewed: false, hideDeleted: false, hideGenerated: true, hiddenExtensions: [] };
 // What Reset shows: everything.

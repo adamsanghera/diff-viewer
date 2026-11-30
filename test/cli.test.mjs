@@ -12,7 +12,7 @@ import { openStore, STACK_SNAPSHOT } from "../lib/store.mjs";
 import { until } from "./helpers/browser.mjs";
 import { makeRepo } from "./helpers/repo.mjs";
 
-const BIN = fileURLToPath(new URL("../bin/diffview.mjs", import.meta.url));
+const BIN = fileURLToPath(new URL("../bin/galley.mjs", import.meta.url));
 const HUMAN = { name: "adam", kind: "human" };
 
 /** main <- feat/a <- feat/b, b checked out; and a store home of its own. */
@@ -22,9 +22,9 @@ function setup() {
   repo.commit("a", { "src/app.js": "const a = 1;\nconst b = 2;\nconst c = a + b;\n" });
   repo.git("checkout", "-q", "-b", "feat/b");
   repo.commit("b", { "src/app.js": "const a = 1;\nconst b = 2;\nconst c = add(a, b);\n", "src/add.js": "export const add = (x, y) => x + y;\n" });
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), "diffview-cli-"));
-  const env = { ...process.env, DIFFVIEW_HOME: home, DIFFVIEW_USER: "adam", DIFFVIEW_AUTHOR: "spec-agent" };
-  delete env.DIFFVIEW_SESSION;
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "galley-cli-"));
+  const env = { ...process.env, GALLEY_HOME: home, GALLEY_USER: "adam", GALLEY_AUTHOR: "spec-agent" };
+  for (const key of ["GALLEY_SESSION", "DIFFVIEW_SESSION", "DIFFVIEW_HOME", "DIFFVIEW_USER", "DIFFVIEW_AUTHOR"]) delete env[key];
   const cli = (...args) => {
     const res = spawnSync(process.execPath, ["--disable-warning=ExperimentalWarning", BIN, "comments", ...args], { cwd: repo.dir, env, encoding: "utf8" });
     return { status: res.status, out: res.stdout, err: res.stderr };
@@ -121,7 +121,7 @@ test("messages and batches come from files, or stdin with --from -", async () =>
   const ctx = setup();
   const one = await humanComment(ctx, { entry: "feat/b", path: "src/app.js", startLine: 3, body: "One" });
   const two = await humanComment(ctx, { entry: "feat/a", path: "src/app.js", startLine: 1, body: "Two" });
-  const notes = fs.mkdtempSync(path.join(os.tmpdir(), "diffview-notes-"));
+  const notes = fs.mkdtempSync(path.join(os.tmpdir(), "galley-notes-"));
   const reply = path.join(notes, "reply.md");
   fs.writeFileSync(reply, "Because:\n\n```js\nconst c = add(a, b);\n```\n");
   assert.equal(ctx.cli("reply", String(one), "--from", reply).status, 0);
@@ -142,18 +142,18 @@ test("a mistyped verb gets a guess, not the whole help", () => {
   const { cli } = setup();
   const typo = cli("lst");
   assert.equal(typo.status, 2);
-  assert.equal(typo.err, 'diffview comments: unknown verb "lst"; did you mean "list"? Verbs: list, show, reply, suggest-resolve, apply, resolve, reopen, add, wait.\n');
+  assert.equal(typo.err, 'galley comments: unknown verb "lst"; did you mean "list"? Verbs: list, show, reply, suggest-resolve, apply, resolve, reopen, add, wait.\n');
   assert.match(cli("suggest").err, /did you mean "suggest-resolve"\?/);
   assert.doesNotMatch(cli("frobnicate").err, /did you mean/);
-  assert.match(cli("list", "--nope").err, /^diffview comments: Unknown option '--nope'.*See diffview comments --help\.\n$/);
+  assert.match(cli("list", "--nope").err, /^galley comments: Unknown option '--nope'.*See galley comments --help\.\n$/);
 });
 
-test("an agent without DIFFVIEW_AUTHOR is named for its session", async () => {
+test("an agent without GALLEY_AUTHOR is named for its session", async () => {
   const ctx = setup();
   const id = await humanComment(ctx, { entry: "feat/b", path: "src/app.js", startLine: 3, body: "Who?" });
   const reply = (message, extra) => {
-    const env = { ...process.env, DIFFVIEW_HOME: ctx.home, ...extra };
-    for (const key of ["DIFFVIEW_AUTHOR", "DIFFVIEW_SESSION", "PI_SESSION_ID", "CURSOR_CONVERSATION_ID", "TERM_SESSION_ID"]) {
+    const env = { ...process.env, GALLEY_HOME: ctx.home, ...extra };
+    for (const key of ["GALLEY_AUTHOR", "GALLEY_SESSION", "DIFFVIEW_AUTHOR", "DIFFVIEW_SESSION", "DIFFVIEW_HOME", "PI_SESSION_ID", "CURSOR_CONVERSATION_ID", "TERM_SESSION_ID"]) {
       if (!(key in extra)) delete env[key];
     }
     const res = spawnSync(process.execPath, ["--disable-warning=ExperimentalWarning", BIN, "comments", "reply", String(id), "-m", message], { cwd: ctx.repo.dir, env, encoding: "utf8" });
@@ -161,7 +161,7 @@ test("an agent without DIFFVIEW_AUTHOR is named for its session", async () => {
   };
   reply("From Cursor.", { CURSOR_CONVERSATION_ID: "940d8cee-dac1-4aae" });
   reply("From Pi.", { PI_SESSION_ID: "aabbccdd-eeff-0011", CURSOR_CONVERSATION_ID: "940d8cee-dac1-4aae" });
-  reply("Chosen.", { DIFFVIEW_SESSION: "picked-1-rest", PI_SESSION_ID: "aabbccdd-eeff-0011" });
+  reply("Chosen.", { GALLEY_SESSION: "picked-1-rest", PI_SESSION_ID: "aabbccdd-eeff-0011" });
   const show = ctx.cli("show", String(id)).out;
   assert.match(show, /agent 940d8cee · .+\n {4}From Cursor\./);
   assert.match(show, /agent aabbccdd · .+\n {4}From Pi\./);
@@ -208,12 +208,12 @@ test("wait --after skips threads with nothing newer, so a thread left waiting do
   const ctx = setup();
   const left = await humanComment(ctx, { entry: "feat/b", path: "src/app.js", startLine: 3, body: "Left waiting on purpose" });
   const first = ctx.cli("wait", "--timeout", "1s");
-  const cursor = /Next: diffview comments wait --after (\d+)\n$/.exec(first.out)?.[1];
+  const cursor = /Next: galley comments wait --after (\d+)\n$/.exec(first.out)?.[1];
   assert.ok(cursor, first.out);
 
   const quiet = ctx.cli("wait", "--timeout", "1s", "--after", cursor);
   assert.equal(quiet.status, 3, "the thread left waiting has nothing newer");
-  assert.match(quiet.out, new RegExp(`Next: diffview comments wait --after ${cursor}\\n$`));
+  assert.match(quiet.out, new RegExp(`Next: galley comments wait --after ${cursor}\\n$`));
 
   const fresh = await humanComment(ctx, { entry: "feat/a", path: "src/app.js", startLine: 2, body: "New" });
   const woke = ctx.cli("wait", "--timeout", "1s", "--after", cursor);
@@ -226,7 +226,7 @@ test("wait --after skips threads with nothing newer, so a thread left waiting do
 
 test("review lists what lacks a description, starts one viewer, links the Overview, and waits", async (t) => {
   const ctx = setup();
-  const env = { ...process.env, DIFFVIEW_HOME: ctx.home, DIFFVIEW_AUTHOR: "spec-agent" };
+  const env = { ...process.env, GALLEY_HOME: ctx.home, GALLEY_AUTHOR: "spec-agent" };
   const review = (...args) => spawnSync(process.execPath, ["--disable-warning=ExperimentalWarning", BIN, "review", ...args], { cwd: ctx.repo.dir, env, encoding: "utf8" });
   t.after(() => {
     for (const file of fs.readdirSync(path.join(ctx.home, "servers"), { withFileTypes: true })) {
@@ -240,9 +240,9 @@ test("review lists what lacks a description, starts one viewer, links the Overvi
 
   const first = review("--no-wait");
   assert.equal(first.status, 0, first.stderr);
-  assert.match(first.stdout, /No description yet for feat\/a: diffview describe --branch feat\/a <file>\n/);
+  assert.match(first.stdout, /No description yet for feat\/a: galley describe --branch feat\/a <file>\n/);
   assert.match(first.stdout, /No description yet for feat\/b: /);
-  assert.match(first.stdout, /No description yet for the stack: diffview describe --stack <file>\n/);
+  assert.match(first.stdout, /No description yet for the stack: galley describe --stack <file>\n/);
   assert.match(first.stdout, /Started a viewer of .* \(pid \d+; output in .*viewer-.*\.log\)/);
   const link = /\n {2}(http:\S+)\n$/.exec(first.stdout)?.[1];
   assert.match(link, /\/view\?stack=feat%2Fb&overview=$/);
@@ -253,7 +253,7 @@ test("review lists what lacks a description, starts one viewer, links the Overvi
 
   ctx.repo.write("src/app.js", "edited on disk\n");
   const second = review("--no-wait");
-  assert.match(second.stdout, /Uncommitted changes in .* \(1 path\) will not show: diffview shows only commits\. Commit them first\.\n/);
+  assert.match(second.stdout, /Uncommitted changes in .* \(1 path\) will not show: galley shows only commits\. Commit them first\.\n/);
   assert.match(second.stdout, /A viewer already serves .* \(pid \d+\)\./);
   assert.ok(second.stdout.endsWith(`${link}\n`), "the same viewer, the same link");
 
@@ -268,11 +268,11 @@ test("a pending comment wakes nobody until the batch is sent", async () => {
   assert.equal(ctx.cli("wait", "--timeout", "1s").status, 3);
 });
 
-/** Runs `diffview describe` in the fixture repo. */
+/** Runs `galley describe` in the fixture repo. */
 function describe(ctx, ...args) {
   const res = spawnSync(process.execPath, ["--disable-warning=ExperimentalWarning", BIN, "describe", ...args], {
     cwd: ctx.repo.dir,
-    env: { ...process.env, DIFFVIEW_HOME: ctx.home, DIFFVIEW_AUTHOR: "spec-agent" },
+    env: { ...process.env, GALLEY_HOME: ctx.home, GALLEY_AUTHOR: "spec-agent" },
     encoding: "utf8",
   });
   return { status: res.status, out: res.stdout, err: res.stderr };
@@ -288,7 +288,7 @@ function descriptionFile(ctx, name, text) {
 
 test("describe links a file as a branch's description, and prints it as the file reads now", () => {
   const ctx = setup();
-  assert.match(describe(ctx).err, /feat\/b has no description\. Link a Markdown file with: diffview describe <file>/);
+  assert.match(describe(ctx).err, /feat\/b has no description\. Link a Markdown file with: galley describe <file>/);
   const file = descriptionFile(ctx, "b.md", "---\ntitle: Use add()\n---\n## Why\n\nAdd add().\n");
   assert.equal(describe(ctx, file).out, `Linked ${file} as the description of feat/b.\n`);
   assert.match(describe(ctx).out, new RegExp(`^${file} · edited \\d\\d:\\d\\d\\n\\n# Use add\\(\\)\\n\\n## Why\\n\\nAdd add\\(\\)\\.\\n$`));
@@ -345,7 +345,7 @@ test("a comment on the description shows in list and show with its paragraph", a
 
 test("describe --stack links the stack's description, readable from any of its branches", () => {
   const ctx = setup();
-  assert.match(describe(ctx, "--stack").err, /the stack of feat\/b has no description\. Link a Markdown file with: diffview describe --stack <file>/);
+  assert.match(describe(ctx, "--stack").err, /the stack of feat\/b has no description\. Link a Markdown file with: galley describe --stack <file>/);
   const file = descriptionFile(ctx, "stack.md", "---\ntitle: add()\n---\nShip add() in two steps.\n");
   assert.equal(describe(ctx, "--stack", file).out, `Linked ${file} as the description of the stack of feat/b.\n`);
   assert.match(describe(ctx, "--stack", "--branch", "feat/a").out, /\n\n# add\(\)\n\nShip add\(\) in two steps\.\n$/);
@@ -381,9 +381,9 @@ test("a comment on the stack's description shows in list and show, with how to c
   assert.match(ctx.cli("suggest-resolve", String(id), "-m", "Explained in the Why.").out, /the stack description under "Why"/);
 });
 
-test("a second diffview on the same checkout prints the running viewer's link instead of starting another", async (t) => {
+test("a second galley on the same checkout prints the running viewer's link instead of starting another", async (t) => {
   const ctx = setup();
-  const env = { ...process.env, DIFFVIEW_HOME: ctx.home };
+  const env = { ...process.env, GALLEY_HOME: ctx.home };
   const viewer = spawn(process.execPath, ["--disable-warning=ExperimentalWarning", BIN, "--no-open", "--port", "4960", "-b", "feat/a"], { cwd: ctx.repo.dir, env });
   t.after(() => viewer.kill());
   let out = "";
@@ -409,4 +409,17 @@ test("no verb changes the repo", async () => {
   ctx.cli("reply", String(id), "-m", "y");
   ctx.cli("add", "--whole-branch", "-m", "z");
   assert.deepEqual(snapshot(), before);
+});
+
+test("diffview, galley's old name, still runs it, and the DIFFVIEW_ settings still apply", async () => {
+  const ctx = setup();
+  const id = await humanComment(ctx, { entry: "feat/b", path: "src/app.js", startLine: 3, body: "Still here?" });
+  const env = { ...process.env, DIFFVIEW_HOME: ctx.home, DIFFVIEW_AUTHOR: "old-agent" };
+  for (const key of ["GALLEY_HOME", "GALLEY_AUTHOR", "GALLEY_SESSION", "DIFFVIEW_SESSION"]) delete env[key];
+  const oldBin = fileURLToPath(new URL("../bin/diffview.mjs", import.meta.url));
+  const res = spawnSync(process.execPath, ["--disable-warning=ExperimentalWarning", oldBin, "comments", "reply", String(id), "-m", "Yes."], { cwd: ctx.repo.dir, env, encoding: "utf8" });
+  assert.equal(res.status, 0, res.stderr);
+  const shown = ctx.cli("show", String(id));
+  assert.equal(shown.status, 0, shown.err);
+  assert.match(shown.out, /old-agent/);
 });

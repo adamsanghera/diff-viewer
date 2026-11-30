@@ -14,7 +14,7 @@ const AGENT = { name: "agent", kind: "agent", session: "s1" };
 const REPO = "/repos/demo/.git";
 const ENTRY = "feat/a";
 
-const tempHome = () => fs.mkdtempSync(path.join(os.tmpdir(), "diffview-store-"));
+const tempHome = () => fs.mkdtempSync(path.join(os.tmpdir(), "galley-store-"));
 const lines = (...texts) => texts.join("\n") + "\n";
 
 /** A snapshot of the diff from `base` to `head` file contents, as the server would observe it. */
@@ -204,7 +204,7 @@ const DESC_V1 = "## Why\n\nThe store keeps every version.\n\n## How\n\n- Add a t
 
 /** Writes a description file in a folder of its own and returns its path. */
 function descriptionFile(text, name = "description.md") {
-  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "diffview-desc-")), name);
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "galley-desc-")), name);
   fs.writeFileSync(file, text);
   return file;
 }

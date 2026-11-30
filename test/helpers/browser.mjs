@@ -1,7 +1,7 @@
 /**
  * Drives headless Chrome over the DevTools protocol, with Node's built-in
  * WebSocket, so the viewer's tests need no browser-automation dependency.
- * Tests skip when Chrome is missing; DIFFVIEW_CHROME overrides its path.
+ * Tests skip when Chrome is missing; GALLEY_CHROME overrides its path.
  */
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -9,11 +9,11 @@ import os from "node:os";
 import path from "node:path";
 import { after } from "node:test";
 
-const CHROME = process.env.DIFFVIEW_CHROME || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+const CHROME = process.env.GALLEY_CHROME || process.env.DIFFVIEW_CHROME || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const WAIT_MS = 5000;
 const POLL_MS = 20;
 
-export const chromeMissing = fs.existsSync(CHROME) ? false : `Chrome not found at ${CHROME} (set DIFFVIEW_CHROME)`;
+export const chromeMissing = fs.existsSync(CHROME) ? false : `Chrome not found at ${CHROME} (set GALLEY_CHROME)`;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -43,7 +43,7 @@ export function sharedChrome() {
 
 /** Starts a headless Chrome with a throwaway profile. */
 export async function launchChrome() {
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), "diffview-chrome-"));
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), "galley-chrome-"));
   // Its own process group, so close() can stop Chrome's helper processes along with it.
   const proc = spawn(
     CHROME,

@@ -1,4 +1,4 @@
-# diffview
+# galley
 
 A local viewer for stacked branches. Point it at a repo, and it opens a browser tab with:
 
@@ -13,18 +13,20 @@ A local viewer for stacked branches. Point it at a repo, and it opens a browser 
 ```bash
 cd ~/mono/diff-viewer
 npm install
-ln -s ~/mono/diff-viewer/bin/diffview.mjs ~/.local/bin/diffview   # or npm link
+ln -s ~/mono/diff-viewer/bin/galley.mjs ~/.local/bin/galley   # or npm link
 ```
 
 The first start bundles Pierre's renderer into `public/vendor/` (under a second; rebuilt whenever `package-lock.json` changes).
 
+galley was called diffview, and mdview is folding into it. The old name still works everywhere: `diffview` runs galley (link `bin/diffview.mjs` as well as `bin/galley.mjs`), every `GALLEY_` setting also answers to `DIFFVIEW_`, and the page carries saved choices over from their old keys.
+
 ## Use
 
 ```bash
-diffview                         # the stack of the branch checked out here
-diffview ~/src/repo -b feature   # another repo, and another branch's stack
-diffview --stack-source graphite # read stacks from one tool only
-diffview --port 5000 --no-open   # first port to try, and no browser tab
+galley                           # the stack of the branch checked out here
+galley ~/src/repo -b feature     # another repo, and another branch's stack
+galley --stack-source graphite   # read stacks from one tool only
+galley --port 5000 --no-open     # first port to try, and no browser tab
 ```
 
 | Key | Does |
@@ -40,26 +42,26 @@ diffview --port 5000 --no-open   # first port to try, and no browser tab
 
 When a branch is recorded by several stacking tools, the one that touched it last wins: a rebase by one tool leaves the others' recorded bases out of the branch's history, and among records still valid, the base nearest the tip is the latest. Branches no tool records are placed by their git history. The header names where the stack came from.
 
-A branch on trunk diffs from where it forks from the freshest trunk (local or any remote's, whichever was committed last), as `git diff main...branch` does, when that is above its recorded base: a branch tracked onto a stale local `main` records that old commit. A diff that still changes more than 3,000 files is not shown; the page says how large it is and where its base came from. `diffview review` warns when local trunk is 1,000 or more commits behind `origin`'s.
+A branch on trunk diffs from where it forks from the freshest trunk (local or any remote's, whichever was committed last), as `git diff main...branch` does, when that is above its recorded base: a branch tracked onto a stale local `main` records that old commit. A diff that still changes more than 3,000 files is not shown; the page says how large it is and where its base came from. `galley review` warns when local trunk is 1,000 or more commits behind `origin`'s.
 
 ## Comments for agents
 
 An agent hands you a stack from the repo. It prints the link first, then parks the wait where its host can wake it: a background shell in Cursor, a [pi-subagents](https://github.com/nicobailon/pi-subagents) child in Pi.
 
 ```bash
-diffview review --no-wait   # lists missing descriptions, starts or reuses a viewer, prints the stack's link
-diffview comments wait      # comments when you leave them; park this so the agent is woken
+galley review --no-wait     # lists missing descriptions, starts or reuses a viewer, prints the stack's link
+galley comments wait        # comments when you leave them; park this so the agent is woken
 ```
 
 Click a line number to comment on that line (shift-click or drag for a range), or use a file header's **Comment** for the whole file. Threads float in the margin beside their lines, tinted by whose turn it is, and the agent answers from a terminal in the repo:
 
 ```bash
-diffview comments list --waiting-on agent --full   # everything in this stack waiting on the agent, in full
-diffview comments show 12 15                       # threads in full, with the lines around them
-diffview comments reply 12 -m "Which helper should this use?"
-diffview comments suggest-resolve 12 --from why.md # long messages from a file you can edit first
-diffview comments apply --from actions.json        # [{"reply": 12, "message": "..."}, {"suggestResolve": 15, "message": "..."}]
-diffview comments wait --after 41                  # returns the moment anything newer than message 41 waits on the agent
+galley comments list --waiting-on agent --full     # everything in this stack waiting on the agent, in full
+galley comments show 12 15                         # threads in full, with the lines around them
+galley comments reply 12 -m "Which helper should this use?"
+galley comments suggest-resolve 12 --from why.md   # long messages from a file you can edit first
+galley comments apply --from actions.json          # [{"reply": 12, "message": "..."}, {"suggestResolve": 15, "message": "..."}]
+galley comments wait --after 41                    # returns the moment anything newer than message 41 waits on the agent
 ```
 
 Agents reply and suggest that a thread is resolved. Only you resolve or reopen one, in the page, or with `--human` in a terminal. In a comment or reply box, Enter starts a new line, and Shift+Enter (or ⌘Enter) submits. The button under it says what submitting will do: **Comment** sends at once, **Add to batch** holds it as pending, invisible to agents, until you press **Send batch** at the top right, so an agent wakes once. Its chevron switches between the two, and the choice sticks until you switch back. No key sends the batch. Live reload waits while you write a comment, so lines never move under it.
@@ -68,37 +70,37 @@ A comment follows its lines' text, not their numbers, so a rebase that moves the
 
 ### Descriptions
 
-Each branch can carry a description: a Markdown file, usually kept by the agent that built the branch, shown above its diff. As with mdview, the file stays the author's: diffview remembers only where it is, reloads the page when it changes, and keeps a copy of whatever text someone commented on. Select text in it and click **Comment** to leave a thread on that passage; it follows its paragraph through edits the way comments follow lines. The PR title goes in front matter (`title: ...` between `---` lines), and the description is meant to become the PR:
+Each branch can carry a description: a Markdown file, usually kept by the agent that built the branch, shown above its diff. As with mdview, the file stays the author's: galley remembers only where it is, reloads the page when it changes, and keeps a copy of whatever text someone commented on. Select text in it and click **Comment** to leave a thread on that passage; it follows its paragraph through edits the way comments follow lines. The PR title goes in front matter (`title: ...` between `---` lines), and the description is meant to become the PR:
 
 ```bash
-diffview describe .adam/feature/why-and-how.md   # links the file as the checked-out branch's description
-diffview describe                                # prints it as the file reads now
-gh pr create --title "$(diffview describe --print-title)" --body "$(diffview describe --print)"
+galley describe .adam/feature/why-and-how.md     # links the file as the checked-out branch's description
+galley describe                                  # prints it as the file reads now
+gh pr create --title "$(galley describe --print-title)" --body "$(galley describe --print)"
 ```
 
 Keep description files outside the worktree or in a gitignored folder: an untracked file in the worktree is one `git add -A` away from being committed into the branch, and `describe` warns when you link one.
 
-The stack can carry one too, linked with `diffview describe --stack <file>` from any of its branches: what the stack is for and how its branches fit. The sidebar's **Overview** row shows it above every branch's title, first paragraph and size, and it takes comments like a branch's description. It belongs to the branches it was linked for, so it stays with the stack as branches are added on top or merge from the bottom. No stacking tool has a place for it in a PR, so `--print` hands it to whatever does.
+The stack can carry one too, linked with `galley describe --stack <file>` from any of its branches: what the stack is for and how its branches fit. The sidebar's **Overview** row shows it above every branch's title, first paragraph and size, and it takes comments like a branch's description. It belongs to the branches it was linked for, so it stays with the stack as branches are added on top or merge from the bottom. No stacking tool has a place for it in a PR, so `--print` hands it to whatever does.
 
-Tests and generated files start hidden and stay out of every count until you turn them on with the **Tests** and **Generated** toggles above the file list. Generated files are the ones `.gitattributes` marks `linguist-generated` or `linguist-vendored`, plus lockfiles, protobuf output, minified bundles and snapshots; tests are marked `diffview-test` or have test-shaped paths. Set an attribute to false (`-linguist-generated`) to override the guess. A file with an open comment always shows.
+Tests and generated files start hidden and stay out of every count until you turn them on with the **Tests** and **Generated** toggles above the file list. Generated files are the ones `.gitattributes` marks `linguist-generated` or `linguist-vendored`, plus lockfiles, protobuf output, minified bundles and snapshots; tests are marked `galley-test` (or `diffview-test`) or have test-shaped paths. Set an attribute to false (`-linguist-generated`) to override the guess. A file with an open comment always shows.
 
 Checking a file's **Viewed** box collapses it, once; the chevron before its name expands or collapses it whenever you like, and it stays as you leave it. When its diff changes, the mark clears and it shows **Changed since viewed**. Marking a whole branch viewed (`v`) is separate: it marks no file and collapses nothing.
 
 The bars between a file's hunks expand the unmodified lines around them. A changed file's two versions load with the diff, so highlighting reads each side as a whole file, and a bar only uncovers lines already loaded. A file that starts collapsed loads when you open it. A comment can sit on those lines as well as on the diff's own: it follows the line's text, and the line is expanded again when you come back to the page. An agent reading the thread sees the lines either way.
 
-Comments live in `~/.diffview/peanut.sqlite3` (set `DIFFVIEW_HOME` to move it), kept by [peanut](../peanut), the comment library diffview shares with mdview. They are keyed by each repo's git common dir and branch name, so every worktree of a repo shares them. Deleting is permanent and only in the page. [`skills/diffview-comments/SKILL.md`](skills/diffview-comments/SKILL.md) teaches an agent this loop. Copy it into the skills folder that agent loads. Pi reads `~/.pi/agent/skills` and a project's `.pi/skills`.
+Comments live in `~/.galley/peanut.sqlite3` (set `GALLEY_HOME` to move it; until galley moves an older store over, it keeps using `~/.diffview` when that is the only one), kept by [peanut](../peanut), the comment library galley shares with mdview. They are keyed by each repo's git common dir and branch name, so every worktree of a repo shares them. Deleting is permanent and only in the page. [`skills/galley-comments/SKILL.md`](skills/galley-comments/SKILL.md) teaches an agent this loop. Copy it into the skills folder that agent loads. Pi reads `~/.pi/agent/skills` and a project's `.pi/skills`.
 
 ## Safety
 
-diffview never writes your repo: it runs read-only git commands and reads stacking tools' records directly. It listens on 127.0.0.1 only, refuses requests that name any other host, and accepts comment writes only from its own page (they need its Origin and a JSON body). The page's Content-Security-Policy runs only diffview's own scripts, and diffs are rendered as text.
+galley never writes your repo: it runs read-only git commands and reads stacking tools' records directly. It listens on 127.0.0.1 only, refuses requests that name any other host, and accepts comment writes only from its own page (they need its Origin and a JSON body). The page's Content-Security-Policy runs only galley's own scripts, and diffs are rendered as text.
 
 ## Performance
 
 Three ways to see where time goes:
 
 - **Server-Timing headers.** Every API response says how long its git commands took (summed, so parallel commands can add up to more than the request) and how long the request took. DevTools shows them in the Network panel's Timing tab.
-- **`?perf`.** Open `/view?perf` and each load reports, in the console and in `window.diffviewPerf`, every API request with its server and git time, plus the time spent rendering diffs.
-- **`DIFFVIEW_TRACE=1`.** The server logs every git command and its duration.
+- **`?perf`.** Open `/view?perf` and each load reports, in the console and in `window.galleyPerf`, every API request with its server and git time, plus the time spent rendering diffs.
+- **`GALLEY_TRACE=1`.** The server logs every git command and its duration.
 
 On a large monorepo (hundreds of thousands of remote refs and hundreds of pack files), git dominates. Measured there:
 
@@ -114,7 +116,7 @@ The page itself is cheap: one task of about 160 ms while Pierre renders and high
 ```bash
 npm test               # everything; the browser tests drive headless Chrome and skip without it
 npm run test:browser   # just the browser tests
-DIFFVIEW_TRACE=1 diffview   # log every git call and how long it took
+GALLEY_TRACE=1 galley   # log every git call and how long it took
 ```
 
-The page is plain ES modules under `public/js/`, with no build step of its own; only Pierre's renderer is bundled. Changes under `public/` show on reload, and changes under `lib/` need the viewer restarted. Browser tests look for Chrome at its macOS path, or at `DIFFVIEW_CHROME`.
+The page is plain ES modules under `public/js/`, with no build step of its own; only Pierre's renderer is bundled. Changes under `public/` show on reload, and changes under `lib/` need the viewer restarted. Browser tests look for Chrome at its macOS path, or at `GALLEY_CHROME`.

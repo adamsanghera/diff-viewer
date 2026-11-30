@@ -35,6 +35,6 @@ export function renderBranchHead() {
   $("#comment-branch").hidden = !state.comments.enabled;
   $("#comment-branch").textContent = "Comment on the whole branch";
   $("#branch-name").textContent = entry.id;
-  document.title = `${entry.id} · diffview`;
+  document.title = `${entry.id} · galley`;
   renderBranchViewed();
 }

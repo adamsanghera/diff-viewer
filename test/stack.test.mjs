@@ -123,7 +123,7 @@ test("a local trunk far behind origin's is warned about, and one close behind or
   assert.equal(await staleTrunkWarning(opened, "main", { threshold: 3 }), null, "2 behind, under 3");
   assert.equal(
     await staleTrunkWarning(opened, "main", { threshold: 2 }),
-    "Local main is 2 commits behind origin/main. A branch tracked onto it records that old commit as its base: diffview diffs it from where it forks from trunk instead, but your stacking tool's records may still be off. Fast-forward main to origin/main.",
+    "Local main is 2 commits behind origin/main. A branch tracked onto it records that old commit as its base: galley diffs it from where it forks from trunk instead, but your stacking tool's records may still be off. Fast-forward main to origin/main.",
   );
 });
 

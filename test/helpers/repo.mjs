@@ -16,7 +16,7 @@ const ENV = {
 
 /** A fresh repo on `main` with one empty commit. */
 export function makeRepo() {
-  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "diffview-repo-")));
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "galley-repo-")));
   const repo = {
     dir,
     git: (...args) => execFileSync("git", args, { cwd: dir, env: ENV, encoding: "utf8" }).trim(),
