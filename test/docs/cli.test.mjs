@@ -5,7 +5,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { register } from "../../lib/docs/registry.mjs";
+import { register } from "../../lib/registry.mjs";
 import { startServer } from "../../lib/docs/server.mjs";
 import { openStore } from "../../lib/docs/store.mjs";
 
@@ -19,7 +19,8 @@ let env;
 before(async () => {
   dir = await fs.mkdtemp(path.join(os.tmpdir(), "mdview-cli-"));
   env = { ...process.env, MDVIEW_HOME: path.join(dir, "home"), MDVIEW_USER: "adam", MDVIEW_AUTHOR: "spec-agent" };
-  delete env.MDVIEW_SESSION;
+  // GALLEY_ and DIFFVIEW_ settings win over MDVIEW_ ones, so none from the shell may leak in.
+  for (const key of Object.keys(env)) if (/^(GALLEY|DIFFVIEW)_/.test(key) || key === "MDVIEW_SESSION") delete env[key];
 });
 
 function mdview(...args) {

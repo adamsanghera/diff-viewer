@@ -18,7 +18,7 @@ ln -s ~/mono/diff-viewer/bin/galley.mjs ~/.local/bin/galley   # or npm link
 
 The first start bundles Pierre's renderer into `public/vendor/` (under a second; rebuilt whenever `package-lock.json` changes).
 
-galley was called diffview, and mdview is folding into it. The old name still works everywhere: `diffview` runs galley (link `bin/diffview.mjs` as well as `bin/galley.mjs`), every `GALLEY_` setting also answers to `DIFFVIEW_`, and the page carries saved choices over from their old keys.
+galley was called diffview, and mdview is folding into it. The old name still works everywhere: `diffview` runs galley (link `bin/diffview.mjs` as well as `bin/galley.mjs`), every `GALLEY_` setting also answers to `DIFFVIEW_` and `MDVIEW_`, and the page carries saved choices over from their old keys.
 
 ## Use
 
@@ -54,7 +54,7 @@ galley docs docs/                      # opens docs/README.md, index.md, or the 
 galley docs comments list --waiting-on agent --full
 ```
 
-This is mdview, which joined galley and still answers to `mdview`. For now it runs as its own server with its own comment store (`~/.mdview`); [`lib/docs/README.md`](lib/docs/README.md) is its full guide.
+This is mdview, which joined galley and still answers to `mdview`. Its comments share galley's store; for now it runs as a server of its own. [`lib/docs/README.md`](lib/docs/README.md) is its full guide.
 
 ## Comments for agents
 
@@ -100,7 +100,7 @@ Checking a file's **Viewed** box collapses it, once; the chevron before its name
 
 The bars between a file's hunks expand the unmodified lines around them. A changed file's two versions load with the diff, so highlighting reads each side as a whole file, and a bar only uncovers lines already loaded. A file that starts collapsed loads when you open it. A comment can sit on those lines as well as on the diff's own: it follows the line's text, and the line is expanded again when you come back to the page. An agent reading the thread sees the lines either way.
 
-Comments live in `~/.galley/peanut.sqlite3` (set `GALLEY_HOME` to move it; until galley moves an older store over, it keeps using `~/.diffview` when that is the only one), kept by [peanut](../peanut), the comment library galley shares with mdview. They are keyed by each repo's git common dir and branch name, so every worktree of a repo shares them. Deleting is permanent and only in the page. [`skills/galley-comments/SKILL.md`](skills/galley-comments/SKILL.md) teaches an agent this loop. Copy it into the skills folder that agent loads. Pi reads `~/.pi/agent/skills` and a project's `.pi/skills`.
+Comments live in `~/.galley/peanut.sqlite3` (set `GALLEY_HOME` to move it), one store for diffs and docs alike, kept by [peanut](../peanut). The stores diffview and mdview kept before, `~/.diffview` and `~/.mdview`, are no longer read. They are keyed by each repo's git common dir and branch name, so every worktree of a repo shares them. Deleting is permanent and only in the page. [`skills/galley-comments/SKILL.md`](skills/galley-comments/SKILL.md) teaches an agent this loop. Copy it into the skills folder that agent loads. Pi reads `~/.pi/agent/skills` and a project's `.pi/skills`.
 
 ## Safety
 

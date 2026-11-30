@@ -1,6 +1,6 @@
 # galley docs (mdview)
 
-> mdview has joined galley as its docs view: `galley docs` runs it, and `mdview` still does. Its code is `lib/docs/`, `public/docs/` and `test/docs/`. It keeps its own server, port and comment store (`~/.mdview`) until a later step merges them with galley's, so everything below still holds, with `galley docs` and `mdview` interchangeable.
+> mdview has joined galley as its docs view: `galley docs` runs it, and `mdview` still does. Its code is `lib/docs/`, `public/docs/` and `test/docs/`. Its comments live in galley's one store, `~/.galley`, beside the diff view's; the old `~/.mdview` is no longer read. It keeps its own server and port for now, so everything below still holds, with `galley docs` and `mdview` interchangeable.
 
 A local Markdown reader. Point it at a file or a folder, and it opens a browser tab with:
 
@@ -68,7 +68,7 @@ To keep an agent from reacting to each comment in turn, batch them. The chevron 
 
 Only you can delete, and only in the viewer: **Delete thread** in a card's ⋯ menu removes the whole thread (picking it is the confirmation), and the × beside a reply removes that reply. Deleting is permanent. When a doc's last thread goes, mdview drops its stored versions too. [`skills/mdview-comments/SKILL.md`](skills/mdview-comments/SKILL.md) teaches an agent this loop. Copy it into your agent's skills folder.
 
-mdview never writes your docs. Comments live in `~/.mdview/peanut.sqlite3` (set `MDVIEW_HOME` to move it), kept by [peanut](../peanut), the comment library mdview shares with diffview, and keyed by each file's real path. Once a doc has a comment, mdview keeps a copy of each version of it that it sees, and each comment remembers the version it was made on:
+mdview never writes your docs. Comments live in galley's store, `~/.galley/peanut.sqlite3` (set `GALLEY_HOME` to move it; `MDVIEW_HOME` still works), kept by [peanut](../../../peanut), and keyed by each file's real path. Once a doc has a comment, mdview keeps a copy of each version of it that it sees, and each comment remembers the version it was made on:
 
 - A comment follows the doc into later versions while its paragraph, heading, list item, code block or table row keeps the same text. Reflowing a paragraph or renumbering a list does not change that.
 - When the text changes, the comment is marked outdated and moves to the "On older versions" list. It shows what the text now reads and links to the version it was made on.
