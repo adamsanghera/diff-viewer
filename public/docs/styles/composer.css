@@ -1,0 +1,28 @@
+.comment-btn {
+  position: absolute;
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--bg);
+  box-shadow: var(--shadow-md);
+  font: 600 var(--text-sm) var(--font);
+  color: var(--text);
+}
+.comment-btn:hover { border-color: var(--accent); color: var(--accent); }
+.comment-btn .icon { width: 14px; height: 14px; }
+
+.composer {
+  position: absolute;
+  z-index: 30;
+  width: 340px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xl);
+  background: var(--bg);
+  box-shadow: var(--shadow-lg);
+}
+.composer .thread-quote { margin-bottom: 0; }
