@@ -50,7 +50,7 @@ function renderNode(node, prefix, expandAll) {
     const item = document.createElement("li");
     const link = document.createElement("a");
     link.className = "file";
-    link.href = `/view/${encodePath(file)}`;
+    link.href = `/docs/view/${encodePath(file)}`;
     link.title = file;
     link.dataset.path = file;
     link.textContent = file.split("/").pop().replace(/\.(md|markdown|mdx)$/i, "");
@@ -95,7 +95,7 @@ export function revealActiveFile() {
 
 export async function refreshTree() {
   try {
-    state.files = (await getJson("/api/tree")).files;
+    state.files = (await getJson("/docs/api/tree")).files;
     renderTree();
   } catch {
     // The server may be restarting. The next focus or change retries.

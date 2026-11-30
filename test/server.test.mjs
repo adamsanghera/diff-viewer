@@ -5,6 +5,7 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { keepWarm, startServer } from "../lib/server.mjs";
+import { openStore as openDocsStore } from "../lib/docs/store.mjs";
 import { openStore } from "../lib/store.mjs";
 import { until } from "./helpers/browser.mjs";
 import { makeRepo } from "./helpers/repo.mjs";
@@ -379,4 +380,38 @@ test("static files cannot climb out of their folder", async () => {
   const { get } = await serve(repo);
   assert.equal((await get("/static/..%2f..%2fpackage.json")).status, 404);
   assert.equal((await get("/static/js/main.js")).status, 200);
+});
+
+test("the repo's Markdown docs are served under /docs/, with their comments in the same store", async () => {
+  const repo = stackRepo();
+  repo.commit("docs", { "README.md": "# Readme\n\nA paragraph.\n", "notes/plan.md": "# Plan\n\nShip it first.\n" });
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "galley-docs-"));
+  const store = await openStore(home);
+  const docsStore = await openDocsStore(home);
+  const started = await startServer({ dir: repo.dir, port: 4900, store, docsStore });
+  servers.push(started);
+  const origin = started.url.replace(/\/$/, "");
+  const json = async (route) => (await fetch(`${origin}${route}`)).json();
+
+  const root = await fetch(`${origin}/docs/`, { redirect: "manual" });
+  assert.equal(root.status, 302);
+  assert.equal(root.headers.get("location"), "/docs/view/");
+  const info = await json("/docs/api/info");
+  assert.deepEqual([info.root, info.diffView, info.comments], [started.repo.top, "/view", true]);
+  assert.deepEqual((await json("/docs/api/tree")).files, ["notes/plan.md", "README.md"]);
+  const page = await fetch(`${origin}/docs/view/notes/plan.md`);
+  assert.equal(page.status, 200);
+  assert.match(page.headers.get("content-security-policy"), /script-src [^;]*\/static\/docs\/js\/ [^;]*\/static\/shared\//, "the docs page keeps its own policy");
+
+  const doc = await json("/docs/api/doc?path=notes/plan.md");
+  const created = await fetch(`${origin}/docs/api/comments`, {
+    method: "POST",
+    headers: { origin, "content-type": "application/json" },
+    body: JSON.stringify({ path: "notes/plan.md", sha: doc.sha, blockIndex: 1, quote: "Ship it", start: 0, body: "Why first?" }),
+  });
+  assert.ok(created.ok, `${created.status} ${await created.clone().text()}`);
+  const { id } = await created.json();
+  assert.deepEqual(docsStore.threadsAt(path.join(started.repo.top, "notes/plan.md")).threads.map((t) => [t.id, t.quote]), [[id, "Ship it"]]);
+  assert.equal((await fetch(`${origin}/docs/api/comments`, { method: "POST", headers: { origin: "http://evil.example", "content-type": "application/json" }, body: "{}" })).status, 403);
+  assert.equal((await fetch(`${origin}/api/info`)).status, 200, "the stack's own routes are untouched");
 });

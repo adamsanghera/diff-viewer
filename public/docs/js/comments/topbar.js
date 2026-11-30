@@ -32,7 +32,7 @@ export async function toggleVersionsMenu() {
   const doc = state.doc;
   let versions;
   try {
-    ({ versions } = await getJson(`/api/versions?path=${encodeURIComponent(doc.path)}`));
+    ({ versions } = await getJson(`/docs/api/versions?path=${encodeURIComponent(doc.path)}`));
   } catch (err) {
     toast(err.message);
     return;
@@ -41,7 +41,7 @@ export async function toggleVersionsMenu() {
   const menu = $("#versions-menu");
   menu.innerHTML = versions
     .map((v, i) => {
-      const href = `/view/${encodePath(doc.path)}${i === 0 ? "" : `?v=${v.seq}`}`;
+      const href = `/docs/view/${encodePath(doc.path)}${i === 0 ? "" : `?v=${v.seq}`}`;
       const notes = [i === 0 && "latest", ago(Date.parse(v.observedAt)), v.threads && `${v.threads} new comment${v.threads === 1 ? "" : "s"}`];
       return `<a href="${href}"${v.seq === viewing ? ' class="here"' : ""}><span>v${v.seq}</span><span class="notes">${notes.filter(Boolean).join(" · ")}</span></a>`;
     })

@@ -360,3 +360,18 @@ test("malformed commands exit 2 and refused ones exit 1", async () => {
   });
   assert.match(mdview("list", doc).out, /No comments on errors\.md/);
 });
+
+test("opening a doc in a repo whose diff viewer runs links to that viewer's docs, and starts no server", async () => {
+  const repoRoot = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "mdview-repo-")));
+  await fs.mkdir(path.join(repoRoot, "notes"), { recursive: true });
+  await fs.writeFile(path.join(repoRoot, "notes", "my plan.md"), "# Plan\n");
+  const unregister = register(env.MDVIEW_HOME, { port: 4999, root: repoRoot, view: "diff" });
+  try {
+    const res = spawnSync(process.execPath, ["--disable-warning=ExperimentalWarning", BIN, path.join(repoRoot, "notes", "my plan.md"), "--no-open"], { cwd: dir, env, encoding: "utf8", timeout: 10_000 });
+    assert.equal(res.status, 0, res.stderr);
+    assert.match(res.stdout, /http:\/\/127\.0\.0\.1:4999\/docs\/view\/notes\/my%20plan\.md/);
+    assert.doesNotMatch(res.stdout, /serving/);
+  } finally {
+    unregister();
+  }
+});

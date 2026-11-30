@@ -99,7 +99,7 @@ test("names and quotes are escaped", () => {
 
 test("an outdated card links to the version it was made on", () => {
   const t = thread({ state: "outdated", madeOn: { seq: 3 }, nowReads: { source: "New text" } });
-  assert.match(threadCard(t, { docPath: "notes/plan.md" }), /href="\/view\/notes\/plan.md\?v=3"/);
+  assert.match(threadCard(t, { docPath: "notes/plan.md" }), /href="\/docs\/view\/notes\/plan.md\?v=3"/);
 });
 
 test("an open thread the agent answered says it is the human's turn", () => {

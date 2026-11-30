@@ -27,7 +27,7 @@ export function watchNavigation() {
       return;
     }
     const url = new URL(link.getAttribute("href"), location.href);
-    if (url.origin === location.origin && url.pathname.startsWith("/view")) {
+    if (url.origin === location.origin && url.pathname.startsWith("/docs/view")) {
       event.preventDefault();
       navigate(url);
     }

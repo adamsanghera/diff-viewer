@@ -54,7 +54,7 @@ galley docs docs/                      # opens docs/README.md, index.md, or the 
 galley docs comments list --waiting-on agent --full
 ```
 
-This is mdview, which joined galley and still answers to `mdview`. Its comments share galley's store; for now it runs as a server of its own. [`lib/docs/README.md`](lib/docs/README.md) is its full guide.
+A repo's viewer serves its docs too, at `/docs/`: the **Docs** link beside the branch opens them, and the docs' **Stack** link comes back. When that viewer runs, `galley docs` on a file inside the repo prints its link instead of starting another server; anywhere else, `galley docs` starts a docs-only one. This is mdview, which joined galley and still answers to `mdview`; [`lib/docs/README.md`](lib/docs/README.md) is its full guide.
 
 ## Comments for agents
 

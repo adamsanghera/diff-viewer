@@ -41,7 +41,7 @@ async function init() {
   });
   $("#copy-md").addEventListener("click", async () => {
     if (!state.doc) return;
-    const res = await fetch(`/raw/${encodePath(state.doc.path)}`, { cache: "no-store" });
+    const res = await fetch(`/docs/raw/${encodePath(state.doc.path)}`, { cache: "no-store" });
     if (await copyText(await res.text())) toast("Copied the Markdown");
   });
   addEventListener("focus", refreshTree);
@@ -55,9 +55,13 @@ async function init() {
   setInterval(renderMeta, 30_000);
 
   try {
-    const [info, tree] = await Promise.all([getJson("/api/info"), getJson("/api/tree")]);
+    const [info, tree] = await Promise.all([getJson("/docs/api/info"), getJson("/docs/api/tree")]);
     state.info = info;
     state.files = tree.files;
+    // On a repo's viewer, the docs link back to its stack.
+    const diffView = $("#diff-view-link");
+    diffView.hidden = !info.diffView;
+    if (info.diffView) diffView.href = info.diffView;
   } catch (err) {
     showError("", err);
     return;

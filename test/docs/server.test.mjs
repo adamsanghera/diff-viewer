@@ -67,7 +67,7 @@ async function until(check, timeoutMs = 3000) {
 }
 
 async function docJson(rel) {
-  return JSON.parse((await get(`/api/doc?path=${encodeURIComponent(rel)}`)).body);
+  return JSON.parse((await get(`/docs/api/doc?path=${encodeURIComponent(rel)}`)).body);
 }
 
 before(async () => {
@@ -88,44 +88,45 @@ after(() => {
   store.close();
 });
 
-test("the root redirects to the initial document", async () => {
-  const res = await get("/");
-
-  assert.equal(res.status, 302);
-  assert.equal(res.headers.location, "/view/notes/plan.md");
+test("the root, and the docs view's own root, redirect to the initial document", async () => {
+  for (const root of ["/", "/docs", "/docs/"]) {
+    const res = await get(root);
+    assert.equal(res.status, 302, root);
+    assert.equal(res.headers.location, "/docs/view/notes/plan.md", root);
+  }
 });
 
 test("the doc API renders a file and resolves folders to their index", async () => {
-  const file = JSON.parse((await get("/api/doc?path=notes/plan.md")).body);
-  const folder = JSON.parse((await get("/api/doc?path=")).body);
+  const file = JSON.parse((await get("/docs/api/doc?path=notes/plan.md")).body);
+  const folder = JSON.parse((await get("/docs/api/doc?path=")).body);
 
   assert.equal(file.title, "Plan");
   assert.deepEqual(file.toc.map((h) => h.id), ["plan", "step-one"]);
   assert.equal(folder.path, "README.md");
-  assert.match(folder.html, /href="\/view\/notes\/plan\.md"/);
+  assert.match(folder.html, /href="\/docs\/view\/notes\/plan\.md"/);
 });
 
 test("the doc API sends other files to the raw route", async () => {
-  const res = JSON.parse((await get("/api/doc?path=notes/diagram.png")).body);
+  const res = JSON.parse((await get("/docs/api/doc?path=notes/diagram.png")).body);
 
   assert.deepEqual(res, { raw: "notes/diagram.png" });
 });
 
 test("the tree lists Markdown files under the root", async () => {
-  const res = JSON.parse((await get("/api/tree")).body);
+  const res = JSON.parse((await get("/docs/api/tree")).body);
 
   assert.deepEqual([...res.files].sort(), ["README.md", "notes/draft.md", "notes/plan.md"]);
 });
 
 test("files outside the root are refused", async () => {
   [
-    await get("/raw/notes%2F..%2F..%2F..%2Fetc%2Fpasswd"),
-    await get("/api/doc?path=../../etc/passwd"),
+    await get("/docs/raw/notes%2F..%2F..%2F..%2Fetc%2Fpasswd"),
+    await get("/docs/api/doc?path=../../etc/passwd"),
   ].forEach((res) => assert.equal(res.status, 403));
 });
 
 test("the viewer page may run scripts only from its own modules and the ones it shares with galley's", async () => {
-  const res = await get("/view/notes/plan.md");
+  const res = await get("/docs/view/notes/plan.md");
   const policy = res.headers["content-security-policy"];
 
   assert.match(policy, new RegExp(`script-src http://127\\.0\\.0\\.1:${port}/static/docs/js/ http://127\\.0\\.0\\.1:${port}/static/shared/(;|$)`));
@@ -137,9 +138,9 @@ test("the viewer page may run scripts only from its own modules and the ones it 
 test("files from the root open sandboxed, except PDFs", async () => {
   await fs.writeFile(path.join(dir, "notes", "page.html"), "<script>parent.postMessage('hi', '*')</script>");
   await fs.writeFile(path.join(dir, "notes", "paper.pdf"), "%PDF-1.4");
-  const html = await get("/raw/notes/page.html");
-  const md = await get("/raw/notes/plan.md");
-  const pdf = await get("/raw/notes/paper.pdf");
+  const html = await get("/docs/raw/notes/page.html");
+  const md = await get("/docs/raw/notes/plan.md");
+  const pdf = await get("/docs/raw/notes/paper.pdf");
 
   for (const res of [html, md, pdf]) assert.equal(res.headers["x-content-type-options"], "nosniff");
   assert.equal(html.headers["content-security-policy"], "sandbox");
@@ -148,7 +149,7 @@ test("files from the root open sandboxed, except PDFs", async () => {
 });
 
 test("requests that name another host are refused", async () => {
-  const res = await get("/api/tree", `evil.example:${port}`);
+  const res = await get("/docs/api/tree", `evil.example:${port}`);
 
   assert.equal(res.status, 403);
 });
@@ -161,9 +162,9 @@ test("writes need mdview's own Origin and a JSON body", async () => {
     { desc: "an opaque Origin", headers: { Origin: "null" }, status: 403 },
     { desc: "a form post", headers: { "Content-Type": "application/x-www-form-urlencoded" }, status: 415 },
   ]) {
-    assert.equal((await post("/api/comments", comment, tc.headers)).status, tc.status, tc.desc);
+    assert.equal((await post("/docs/api/comments", comment, tc.headers)).status, tc.status, tc.desc);
   }
-  assert.equal((await post("/api/comments", null)).status, 400, "a body that is not an object");
+  assert.equal((await post("/docs/api/comments", null)).status, 400, "a body that is not an object");
 });
 
 test("a doc's first comment tracks it, and comments come back rendered and escaped", async () => {
@@ -172,7 +173,7 @@ test("a doc's first comment tracks it, and comments come back rendered and escap
   assert.equal(before.version, null);
   assert.equal(before.sha, sha256(src));
 
-  const created = await post("/api/comments", {
+  const created = await post("/docs/api/comments", {
     path: "notes/plan.md",
     sha: before.sha,
     blockIndex: 1,
@@ -184,7 +185,7 @@ test("a doc's first comment tracks it, and comments come back rendered and escap
 
   const after = await docJson("notes/plan.md");
   assert.deepEqual(after.version, { seq: 1 });
-  const { threads } = JSON.parse((await get(`/api/comments?path=notes/plan.md&sha=${after.sha}`)).body);
+  const { threads } = JSON.parse((await get(`/docs/api/comments?path=notes/plan.md&sha=${after.sha}`)).body);
   assert.deepEqual(
     threads.map((t) => [t.id, t.blockIndex, t.state, t.quote]),
     [[created.body.id, 1, "current", "Step"]],
@@ -197,8 +198,8 @@ test("stored versions render read-only, and the version list counts their thread
   await fs.writeFile(path.join(dir, "notes", "plan.md"), "# Plan\n\n## Step one\n\nA new paragraph.\n");
 
   const latest = await docJson("notes/plan.md");
-  const old = JSON.parse((await get("/api/doc?path=notes/plan.md&v=1")).body);
-  const { versions } = JSON.parse((await get("/api/versions?path=notes/plan.md")).body);
+  const old = JSON.parse((await get("/docs/api/doc?path=notes/plan.md&v=1")).body);
+  const { versions } = JSON.parse((await get("/docs/api/versions?path=notes/plan.md")).body);
 
   assert.deepEqual(latest.version, { seq: 2 });
   assert.equal(old.old, true);
@@ -211,26 +212,26 @@ test("stored versions render read-only, and the version list counts their thread
       [1, 1],
     ],
   );
-  assert.equal((await get("/api/doc?path=notes/plan.md&v=9")).status, 404);
+  assert.equal((await get("/docs/api/doc?path=notes/plan.md&v=9")).status, 404);
 });
 
 test("the viewer batches comments, and agents see them only after Send", async () => {
   const file = path.join(dir, "notes", "batch.md");
   await fs.writeFile(file, "# Batch\n\nOne.\n\nTwo.\n\nThree.\n");
   const doc = await docJson("notes/batch.md");
-  const draft = (blockIndex, body) => post("/api/comments", { path: "notes/batch.md", sha: doc.sha, blockIndex, body, pending: true });
+  const draft = (blockIndex, body) => post("/docs/api/comments", { path: "notes/batch.md", sha: doc.sha, blockIndex, body, pending: true });
   await draft(1, "first");
   await draft(2, "second");
 
-  const viewer = JSON.parse((await get(`/api/comments?path=notes/batch.md&sha=${doc.sha}`)).body);
+  const viewer = JSON.parse((await get(`/docs/api/comments?path=notes/batch.md&sha=${doc.sha}`)).body);
   assert.deepEqual([viewer.threads.map((t) => t.pending), viewer.pendingCount], [[true, true], 2]);
   assert.deepEqual(store.threadsAt(file).threads, []);
 
-  assert.deepEqual((await post("/api/comments/batch/send", {})).body, { sent: 2 });
+  assert.deepEqual((await post("/docs/api/comments/batch/send", {})).body, { sent: 2 });
   assert.deepEqual(store.threadsAt(file).threads.map((t) => t.waitingOn), ["agent", "agent"]);
 
   await draft(3, "third, then thrown away");
-  assert.deepEqual((await post("/api/comments/batch/discard", {})).body, { discarded: 1 });
+  assert.deepEqual((await post("/docs/api/comments/batch/discard", {})).body, { discarded: 1 });
   assert.equal(store.threadsAt(file, { includePending: true }).threads.length, 2);
 });
 
@@ -238,7 +239,7 @@ test("a first comment on content that changed underneath gets 409", async () => 
   const opened = await docJson("notes/draft.md");
   await fs.writeFile(path.join(dir, "notes", "draft.md"), "# Draft\n\nRewritten by an agent.\n");
 
-  const res = await post("/api/comments", { path: "notes/draft.md", sha: opened.sha, blockIndex: 1, body: "hi" });
+  const res = await post("/docs/api/comments", { path: "notes/draft.md", sha: opened.sha, blockIndex: 1, body: "hi" });
 
   assert.equal(res.status, 409);
 });
@@ -246,14 +247,14 @@ test("a first comment on content that changed underneath gets 409", async () => 
 test("the browser resolves, reopens and replies, but cannot suggest", async () => {
   const file = path.join(dir, "README.md");
   const id = store.createThread({ file, content: await fs.readFile(file, "utf8"), blockIndex: 0, body: "x", author: AGENT });
-  const status = (body) => post(`/api/comments/${id}/status`, body).then((res) => res.status);
+  const status = (body) => post(`/docs/api/comments/${id}/status`, body).then((res) => res.status);
 
   assert.equal(await status({ status: "suggested" }), 400);
   assert.equal(await status({ status: "resolved" }), 200);
-  assert.equal((await post(`/api/comments/${id}/messages`, { body: "thanks" })).status, 200);
+  assert.equal((await post(`/docs/api/comments/${id}/messages`, { body: "thanks" })).status, 200);
   assert.equal(store.thread(id).thread.status, "resolved");
   assert.equal(await status({ status: "open" }), 200);
-  assert.equal((await post("/api/comments/999/status", { status: "open" })).status, 400);
+  assert.equal((await post("/docs/api/comments/999/status", { status: "open" })).status, 400);
 });
 
 test("the browser deletes threads and replies permanently, behind the same Origin check", async () => {
@@ -262,11 +263,11 @@ test("the browser deletes threads and replies permanently, behind the same Origi
   store.reply(id, "a reply", AGENT);
   const [first, reply] = store.thread(id).thread.messages;
 
-  assert.equal((await post(`/api/comments/${id}/messages/${first.id}/delete`, {})).status, 400);
-  assert.equal((await post(`/api/comments/${id}/messages/${reply.id}/delete`, {})).status, 200);
+  assert.equal((await post(`/docs/api/comments/${id}/messages/${first.id}/delete`, {})).status, 400);
+  assert.equal((await post(`/docs/api/comments/${id}/messages/${reply.id}/delete`, {})).status, 200);
   assert.equal(store.thread(id).thread.messages.length, 1);
-  assert.equal((await post(`/api/comments/${id}/delete`, {}, { Origin: "https://evil.example" })).status, 403);
-  assert.equal((await post(`/api/comments/${id}/delete`, {})).status, 200);
+  assert.equal((await post(`/docs/api/comments/${id}/delete`, {}, { Origin: "https://evil.example" })).status, 403);
+  assert.equal((await post(`/docs/api/comments/${id}/delete`, {})).status, 200);
   assert.throws(() => store.thread(id), /No thread/);
 });
 
@@ -285,7 +286,7 @@ test("the doorbell rings at once for the viewer's own writes, and soon for other
   );
 
   const browserWrite = Date.now();
-  await post(`/api/comments/${id}/messages`, { body: "a reply from the browser" });
+  await post(`/docs/api/comments/${id}/messages`, { body: "a reply from the browser" });
   await until(() => rings.length >= 1);
   const cli = await openStore(home);
   const cliWrite = Date.now();
@@ -304,7 +305,7 @@ test("a write from another process streams a comments event", async () => {
 
   const stream = await new Promise((resolve, reject) => {
     let timer;
-    const req = http.get({ host: "127.0.0.1", port, path: "/api/events?path=README.md", headers: { Host: `127.0.0.1:${port}` } }, async (res) => {
+    const req = http.get({ host: "127.0.0.1", port, path: "/docs/api/events?path=README.md", headers: { Host: `127.0.0.1:${port}` } }, async (res) => {
       let data = "";
       res.on("data", (chunk) => {
         data += chunk;
@@ -329,7 +330,7 @@ test("a write from another process streams a comments event", async () => {
 });
 
 test("the stylesheet is served as one bundle of the files under public/styles", async () => {
-  const res = await get("/static/style.css");
+  const res = await get("/docs/static/style.css");
   assert.equal(res.status, 200);
   assert.match(res.headers["content-type"], /^text\/css/);
   assert.match(res.body, /\/\* tokens\.css \*\/\n:root \{/);

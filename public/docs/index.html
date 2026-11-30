@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>mdview</title>
   <link rel="icon" href="/static/docs/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/static/style.css">
-  <link rel="stylesheet" href="/static/hljs/github.css" id="hljs-light">
-  <link rel="stylesheet" href="/static/hljs/github-dark.css" id="hljs-dark">
+  <link rel="stylesheet" href="/docs/static/style.css">
+  <link rel="stylesheet" href="/docs/static/hljs/github.css" id="hljs-light">
+  <link rel="stylesheet" href="/docs/static/hljs/github-dark.css" id="hljs-dark">
   <script src="/static/docs/js/boot.js"></script>
 </head>
 <body>
@@ -22,6 +22,7 @@
       <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><path d="M6 2.5v11"/></svg>
     </button>
     <button class="crumbs" id="crumbs" type="button"></button>
+    <a class="view-link" id="diff-view-link" title="The repo's stack of branches, in the diff view" hidden>Stack</a>
     <div class="meta" id="meta"></div>
     <button class="version-chip" id="version" type="button" hidden></button>
     <span class="batch" id="batch" hidden>

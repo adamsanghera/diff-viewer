@@ -4,12 +4,12 @@ import { parseBlocks, renderMarkdown, resolveHref, splitFrontMatter } from "../.
 
 test("resolveHref maps links from a document to viewer URLs", () => {
   [
-    { desc: "sibling doc", href: "b.md", dir: "notes", expected: { kind: "doc", href: "/view/notes/b.md" } },
-    { desc: "parent doc with an anchor", href: "../a.md#why", dir: "notes", expected: { kind: "doc", href: "/view/a.md#why" } },
-    { desc: "folder", href: "1x-scm-db/", dir: "", expected: { kind: "doc", href: "/view/1x-scm-db" } },
-    { desc: "image", href: "img/arch.jpg", dir: "notes", expected: { kind: "raw", href: "/raw/notes/img/arch.jpg" } },
-    { desc: "encoded spaces", href: "my%20doc.md", dir: "", expected: { kind: "doc", href: "/view/my%20doc.md" } },
-    { desc: "root-relative", href: "/top.md", dir: "deep/er", expected: { kind: "doc", href: "/view/top.md" } },
+    { desc: "sibling doc", href: "b.md", dir: "notes", expected: { kind: "doc", href: "/docs/view/notes/b.md" } },
+    { desc: "parent doc with an anchor", href: "../a.md#why", dir: "notes", expected: { kind: "doc", href: "/docs/view/a.md#why" } },
+    { desc: "folder", href: "1x-scm-db/", dir: "", expected: { kind: "doc", href: "/docs/view/1x-scm-db" } },
+    { desc: "image", href: "img/arch.jpg", dir: "notes", expected: { kind: "raw", href: "/docs/raw/notes/img/arch.jpg" } },
+    { desc: "encoded spaces", href: "my%20doc.md", dir: "", expected: { kind: "doc", href: "/docs/view/my%20doc.md" } },
+    { desc: "root-relative", href: "/top.md", dir: "deep/er", expected: { kind: "doc", href: "/docs/view/top.md" } },
     { desc: "same-page anchor", href: "#section", dir: "notes", expected: { kind: "anchor", href: "#section" } },
     { desc: "web link", href: "https://example.com/x.md", dir: "", expected: { kind: "external", href: "https://example.com/x.md" } },
     { desc: "editor link", href: "cursor://file/x", dir: "", expected: { kind: "external", href: "cursor://file/x" } },
@@ -45,8 +45,8 @@ test("renderMarkdown rewrites links and images relative to the document", () => 
 
   const { html } = renderMarkdown(src, "notes/doc.md");
 
-  assert.match(html, /href="\/view\/other\.md#x"/);
-  assert.match(html, /src="\/raw\/notes\/arch\.jpg"/);
+  assert.match(html, /href="\/docs\/view\/other\.md#x"/);
+  assert.match(html, /src="\/docs\/raw\/notes\/arch\.jpg"/);
   assert.match(html, /href="https:\/\/example\.com" target="_blank" rel="noopener noreferrer"/);
   assert.match(html, /class="outside-root"/);
 });

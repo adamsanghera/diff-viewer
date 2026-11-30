@@ -14,7 +14,7 @@ export async function loadComments() {
   if (!comments.enabled || !doc) return;
   let data;
   try {
-    data = await getJson(`/api/comments?path=${encodeURIComponent(doc.path)}&sha=${doc.sha}`);
+    data = await getJson(`/docs/api/comments?path=${encodeURIComponent(doc.path)}&sha=${doc.sha}`);
   } catch {
     return; // The server may be restarting. The next live-reload event retries.
   }

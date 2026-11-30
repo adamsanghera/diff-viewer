@@ -35,6 +35,10 @@
 }
 .crumbs span { overflow: hidden; text-overflow: ellipsis; }
 .crumbs .sep { opacity: 0.6; }
+/* Back to the repo's stack, when a diff viewer serves these docs. Kept in step with galley's styles.css. */
+.view-link { flex: none; font-size: var(--text-sm); color: var(--text-faint); text-decoration: none; }
+.view-link:hover { color: var(--text); text-decoration: underline; }
+.view-link[hidden] { display: none; }
 .crumbs .here { color: var(--text); font-weight: 600; }
 button.crumbs {
   margin-left: -6px;

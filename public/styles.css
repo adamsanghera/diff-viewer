@@ -209,6 +209,9 @@ html:not(.no-stack) #toggle-stack, html:not(.no-files) #toggle-files { backgroun
 .crumbs { display: flex; gap: 6px; min-width: 0; font-size: var(--text-md); color: var(--text-faint); white-space: nowrap; }
 .crumbs span { overflow: hidden; text-overflow: ellipsis; }
 .crumbs .here { color: var(--text); font-weight: 600; }
+/* Between this view and the docs view of the same repo. Kept in step with public/docs/styles/chrome.css. */
+.view-link { flex: none; font-size: var(--text-sm); color: var(--text-faint); text-decoration: none; }
+.view-link:hover { color: var(--text); text-decoration: underline; }
 .actions { display: flex; align-items: center; gap: 6px; margin-left: auto; }
 .icon-btn { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: var(--radius-md); color: var(--text-soft); }
 .icon-btn:hover { background: var(--hover); color: var(--text); }

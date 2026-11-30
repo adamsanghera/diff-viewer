@@ -92,7 +92,7 @@ test("a reply being typed keeps its caret when agents write elsewhere", { skip: 
     window.commentLoads = 0;
     const fetchBefore = window.fetch;
     window.fetch = (url, ...rest) => {
-      if (String(url).startsWith("/api/comments?")) window.commentLoads++;
+      if (String(url).startsWith("/docs/api/comments?")) window.commentLoads++;
       return fetchBefore(url, ...rest);
     };
   });

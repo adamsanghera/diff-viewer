@@ -6,7 +6,7 @@ export function encodePath(rel) {
 
 export function relFromPathname(pathname) {
   try {
-    return pathname.replace(/^\/view\/?/, "").split("/").map(decodeURIComponent).join("/");
+    return pathname.replace(/^\/docs\/view\/?/, "").split("/").map(decodeURIComponent).join("/");
   } catch {
     return "";
   }

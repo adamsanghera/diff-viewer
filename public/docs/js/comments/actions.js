@@ -8,7 +8,7 @@ import { activate } from "./rail.js";
 
 export async function sendBatch() {
   try {
-    const { sent } = await postJson("/api/comments/batch/send", {});
+    const { sent } = await postJson("/docs/api/comments/batch/send", {});
     toast(`Sent ${sent} comment${sent === 1 ? "" : "s"} to the agent`);
     await loadComments();
   } catch (err) {
@@ -20,7 +20,7 @@ export async function discardBatch() {
   const count = state.comments.pendingCount;
   if (!confirm(`Discard ${count} pending comment${count === 1 ? "" : "s"}? This cannot be undone.`)) return;
   try {
-    await postJson("/api/comments/batch/discard", {});
+    await postJson("/docs/api/comments/batch/discard", {});
     await loadComments();
   } catch (err) {
     toast(err.message);
@@ -30,7 +30,7 @@ export async function discardBatch() {
 export async function setThreadStatus(id, status) {
   try {
     // A reopen's note joins the batch while batching, so the agent hears about it with the rest.
-    await postJson(`/api/comments/${id}/status`, { status, pending: status === "open" && state.comments.batch });
+    await postJson(`/docs/api/comments/${id}/status`, { status, pending: status === "open" && state.comments.batch });
     if (status === "resolved" && state.comments.active === id) state.comments.active = null;
     await loadComments();
   } catch (err) {
@@ -41,7 +41,7 @@ export async function setThreadStatus(id, status) {
 /** Deletes a thread with no dialog: it is picked from the card's ⋯ menu, and picking it is the confirmation. */
 export async function deleteThread(id) {
   try {
-    await postJson(`/api/comments/${id}/delete`, {});
+    await postJson(`/docs/api/comments/${id}/delete`, {});
     if (state.comments.active === id) state.comments.active = null;
     state.comments.replyText.delete(id);
     await loadComments();
@@ -53,7 +53,7 @@ export async function deleteThread(id) {
 export async function deleteMessage(threadId, messageId) {
   if (!confirm("Delete this message? This cannot be undone.")) return;
   try {
-    await postJson(`/api/comments/${threadId}/messages/${messageId}/delete`, {});
+    await postJson(`/docs/api/comments/${threadId}/messages/${messageId}/delete`, {});
     await loadComments();
   } catch (err) {
     toast(err.message);
@@ -67,7 +67,7 @@ export async function sendReply(input) {
   if (!body) return;
   input.disabled = true;
   try {
-    await postJson(`/api/comments/${id}/messages`, { body, pending: state.comments.batch });
+    await postJson(`/docs/api/comments/${id}/messages`, { body, pending: state.comments.batch });
     state.comments.replyText.delete(id);
     await loadComments();
   } catch (err) {
@@ -84,7 +84,7 @@ export async function submitComment() {
   if (!body || !comments.selection) return;
   const { blockIndex, quote, start, sha } = comments.selection;
   try {
-    const { id } = await postJson("/api/comments", { path: state.doc.path, sha, blockIndex, quote, start, body, pending: comments.batch });
+    const { id } = await postJson("/docs/api/comments", { path: state.doc.path, sha, blockIndex, quote, start, body, pending: comments.batch });
     comments.composerText = "";
     // The new thread is drawn on the text it was made on before a reload that waited moves the doc on.
     closeComposer({ release: false });

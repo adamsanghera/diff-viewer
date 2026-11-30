@@ -21,8 +21,8 @@ test("ago rounds to the nearest unit and falls back to a date after a day", () =
 
 test("doc paths round-trip through viewer URLs", () => {
   assert.equal(encodePath("a b/c#d.md"), "a%20b/c%23d.md");
-  assert.equal(relFromPathname("/view/a%20b/c%23d.md"), "a b/c#d.md");
-  assert.equal(relFromPathname("/view/%E0%A4%A"), "");
+  assert.equal(relFromPathname("/docs/view/a%20b/c%23d.md"), "a b/c#d.md");
+  assert.equal(relFromPathname("/docs/view/%E0%A4%A"), "");
   assert.equal(versionFromSearch("?v=3"), 3);
   assert.equal(versionFromSearch(""), null);
   assert.equal(versionFromSearch("?v=x"), null);

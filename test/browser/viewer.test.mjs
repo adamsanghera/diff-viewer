@@ -347,3 +347,21 @@ test("choices saved under diffview's keys carry over to galley's, once", options
     { "galley.panel.files": "hidden", "galley.panel.stack": "hidden", "galley.theme": "dark" },
   );
 });
+
+test("the stack links to the repo's docs, and the docs link back to the stack", options, async () => {
+  const repo = makeRepo();
+  repo.git("checkout", "-q", "-b", "feat/a");
+  repo.commit("a", { "README.md": "# Readme\n\nThe repo's own docs.\n" });
+  await ensureVendorBundle();
+  const started = await startServer({ dir: repo.dir, port: 0 });
+  servers.push(started);
+  const page = await (await chrome()).open(`${started.url}view`);
+  await page.waitFor(() => document.querySelector(".file-diff > *")?.shadowRoot?.querySelector("[data-line]"), { what: "a rendered diff" });
+  assert.equal(await page.eval(() => document.querySelector(".view-link")?.getAttribute("href")), "/docs/");
+
+  await page.goto(`${started.url}docs/`);
+  await page.waitFor(() => document.querySelector("#doc h1")?.textContent.endsWith("Readme"), { what: "the README in the docs view" });
+  const back = await page.eval(() => ({ hidden: document.querySelector("#diff-view-link").hidden, href: document.querySelector("#diff-view-link").getAttribute("href"), path: location.pathname }));
+  assert.deepEqual(back, { hidden: false, href: "/view", path: "/docs/view/README.md" }, "the docs open on the repo's README");
+  assert.deepEqual(page.errors, []);
+});

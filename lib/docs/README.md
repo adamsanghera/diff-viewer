@@ -1,6 +1,6 @@
 # galley docs (mdview)
 
-> mdview has joined galley as its docs view: `galley docs` runs it, and `mdview` still does. Its code is `lib/docs/`, `public/docs/` and `test/docs/`. Its comments live in galley's one store, `~/.galley`, beside the diff view's; the old `~/.mdview` is no longer read. It keeps its own server and port for now, so everything below still holds, with `galley docs` and `mdview` interchangeable.
+> mdview has joined galley as its docs view: `galley docs` runs it, and `mdview` still does. Its code is `lib/docs/`, `public/docs/` and `test/docs/`. Its comments live in galley's one store, `~/.galley`, beside the diff view's; the old `~/.mdview` is no longer read. A repo's galley viewer serves the repo's docs under `/docs/`, and `galley docs` on a file in such a repo opens that viewer instead of a server of its own; elsewhere it starts a docs-only server, with the same URLs. So everything below still holds, with `galley docs` and `mdview` interchangeable, and with the viewer's paths under `/docs/` (`/docs/view/<doc>`).
 
 A local Markdown reader. Point it at a file or a folder, and it opens a browser tab with:
 

@@ -154,13 +154,13 @@ export async function loadDoc(rel, { keepScroll = false, hash = location.hash, v
   let doc;
   $("#versions-menu").hidden = true;
   try {
-    doc = await getJson(`/api/doc?path=${encodeURIComponent(rel)}${version ? `&v=${version}` : ""}`);
+    doc = await getJson(`/docs/api/doc?path=${encodeURIComponent(rel)}${version ? `&v=${version}` : ""}`);
   } catch (err) {
     showError(rel, err);
     return;
   }
   if (doc.raw !== undefined) {
-    location.href = `/raw/${encodePath(doc.raw)}`;
+    location.href = `/docs/raw/${encodePath(doc.raw)}`;
     return;
   }
 
@@ -172,7 +172,7 @@ export async function loadDoc(rel, { keepScroll = false, hash = location.hash, v
     setReloadWaiting(false);
     docHooks.leaving();
   }
-  const canonical = `/view/${encodePath(doc.path)}${state.viewVersion ? `?v=${state.viewVersion}` : ""}${hash || ""}`;
+  const canonical = `/docs/view/${encodePath(doc.path)}${state.viewVersion ? `?v=${state.viewVersion}` : ""}${hash || ""}`;
   if (location.pathname + location.search + location.hash !== canonical) history.replaceState(null, "", canonical);
 
   const article = $("#doc");
@@ -230,7 +230,7 @@ function watch(rel) {
   state.events?.source.close();
   const live = $("#live");
   live.classList.remove("on");
-  const source = new EventSource(`/api/events?path=${encodeURIComponent(rel)}`);
+  const source = new EventSource(`/docs/api/events?path=${encodeURIComponent(rel)}`);
   source.onopen = () => {
     live.classList.add("on");
     if (!reloadWaiting) live.title = LIVE_ON;

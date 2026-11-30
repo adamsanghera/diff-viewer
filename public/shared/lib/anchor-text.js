@@ -84,7 +84,7 @@ const doc = {
   showsExcerpt: () => true,
   nowReads(t, { docPath = "" } = {}) {
     const text = t.nowReads ? `<strong>Now reads:</strong> ${escapeHtml(oneLine(t.nowReads.source))}` : "<strong>Its text was removed or rewritten.</strong>";
-    const href = `/view/${docPath.split("/").map(encodeURIComponent).join("/")}?v=${t.madeOn.seq}`;
+    const href = `/docs/view/${docPath.split("/").map(encodeURIComponent).join("/")}?v=${t.madeOn.seq}`;
     return `<p class="now-reads">${text} <a href="${href}" data-thread-link="${t.id}">View in v${t.madeOn.seq}</a></p>`;
   },
 };
