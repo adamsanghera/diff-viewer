@@ -1,26 +1,20 @@
 /** The comment controls in the top bar: the comments button, the batch bar, and the version chip and its menu. */
+import { renderCommentChrome } from "../../shared/comments/chrome.js";
 import { escapeHtml } from "../lib/format.js";
 import { $, getJson, state } from "../state.js";
 import { railShown } from "./rail.js";
 
 export function renderHeader() {
-  const threads = state.comments.threads;
-  const unresolved = threads.filter((t) => t.status !== "resolved").length;
-  const button = $("#comments-btn");
-  button.hidden = false;
-  $("#comments-count").textContent = unresolved ? String(unresolved) : "";
-  button.classList.toggle("attention", threads.some((t) => t.waitingOn === "human" && t.status !== "resolved"));
-  button.setAttribute("aria-pressed", String(railShown()));
-  const pending = state.comments.pendingCount;
-  $("#batch").hidden = pending === 0;
-  $("#batch-count").textContent = `${pending} pending`;
-  const version = state.overview ? null : (state.version ?? state.diff?.version);
-  const chip = $("#version");
-  chip.hidden = !version;
-  if (version) {
-    chip.textContent = state.version ? `v${version.seq} of ${version.latestSeq}` : `v${version.seq}`;
-    chip.classList.toggle("old", Boolean(state.version));
-  }
+  renderCommentChrome($, {
+    threads: state.comments.threads,
+    pendingCount: state.comments.pendingCount,
+    // The stored version being read, which names the latest it is behind, or the latest itself. The overview has none.
+    version: state.overview ? null : (state.version ?? state.diff?.version ?? null),
+    noun: "this branch's diff",
+    alwaysShowButton: true,
+    pressed: railShown(),
+    hint: "c shows or hides the margin",
+  });
 }
 
 export async function toggleVersions() {

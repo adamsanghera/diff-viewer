@@ -2,7 +2,8 @@
 import { $, autosize, root } from "../dom.js";
 import { isSubmitKey } from "../../../shared/lib/keys.js";
 import { state } from "../state.js";
-import { deleteMessage, deleteThread, discardBatch, sendBatch, sendReply, setThreadStatus, submitComment } from "./actions.js";
+import { wireCards } from "../../../shared/comments/card-events.js";
+import { actions, discardBatch, sendBatch, sendReply, submitComment } from "./actions.js";
 import { threadAtPoint } from "./anchors.js";
 import { openBatchMenu, setBatching } from "../../../shared/comments/batch.js";
 import { closeComposer, openComposer, updateCommentButton } from "./composer.js";
@@ -16,52 +17,22 @@ export function initComments() {
   state.comments.enabled = Boolean(state.info.comments);
   if (!state.comments.enabled) return;
 
-  const rail = $("#rail");
-  rail.addEventListener("click", (event) => {
-    const action = event.target.closest("[data-action]")?.dataset.action;
-    const card = event.target.closest(".thread");
-    const versionLink = event.target.closest("a[data-thread-link]");
-    if (versionLink) {
-      // The document-level link handler navigates; open the thread once that version loads.
-      state.comments.activateAfterLoad = Number(versionLink.dataset.threadLink);
-    } else if (action === "list" || action === "rail-mode") {
-      const listing = action === "list" ? !state.comments.listMode : event.target.closest("[data-mode]").dataset.mode === "list";
-      if (listing === state.comments.listMode) return;
+  wireCards([$("#rail")], {
+    comments: state.comments,
+    actions,
+    setListing(listing) {
       state.comments.listMode = listing;
       updateRailMode();
       renderRail();
-    } else if (action === "close") {
-      root.classList.remove("drawer-open");
-    } else if (action === "resolved" || action === "open") {
-      setThreadStatus(Number(card.dataset.thread), action);
-    } else if (action === "thread-menu") {
-      openThreadMenu(event.target.closest("[data-action]"));
-    } else if (action === "delete-thread") {
-      openThreadMenu(null);
-      deleteThread(Number(card.dataset.thread));
-    } else if (action === "delete-message") {
-      deleteMessage(Number(card.dataset.thread), Number(event.target.closest("[data-message]").dataset.message));
-    } else if (card && !card.classList.contains("expanded") && !event.target.closest("a")) {
-      openClickedCard(card);
-    }
-  });
-  rail.addEventListener("keydown", (event) => {
-    const input = event.target.closest("textarea.reply");
-    if (!input) return;
-    if (isSubmitKey(event)) {
-      event.preventDefault();
-      sendReply(input);
-    } else if (event.key === "Escape") {
-      input.blur();
-      deactivate();
-    }
-  });
-  rail.addEventListener("input", (event) => {
-    const input = event.target.closest("textarea.reply");
-    if (!input) return;
-    state.comments.replyText.set(Number(input.closest(".thread").dataset.thread), input.value);
-    autosize(input);
-    scheduleLayout();
+    },
+    openCard: openClickedCard,
+    deactivate,
+    scheduleLayout,
+    autosize,
+    // A drawer, on a narrow window, closes from its header.
+    more: { close: () => root.classList.remove("drawer-open") },
+    // The document-level link handler navigates; open the thread once that version loads.
+    onLink: (link) => (state.comments.activateAfterLoad = Number(link.dataset.threadLink)),
   });
 
   $("#doc").addEventListener("click", (event) => {

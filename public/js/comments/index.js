@@ -10,13 +10,13 @@
  */
 import { isSubmitKey } from "../../shared/lib/keys.js";
 import { $, autosize, state } from "../state.js";
-import { act, sendReply } from "./actions.js";
+import { actions } from "./actions.js";
 import { descriptionBlocks } from "./anchors/description.js";
 import { openBatchMenu, setBatching } from "../../shared/comments/batch.js";
 import { closeComposer, commentOnSelection, openComposer, submitComment, updateCommentButton } from "./composer.js";
 import { commentHooks } from "./hooks.js";
+import { wireCards } from "../../shared/comments/card-events.js";
 import { openThreadMenu } from "../../shared/comments/menus.js";
-import { batching } from "./model.js";
 import { activate, deactivate, openClickedCard, renderComments, scheduleLayout, toggleMargin } from "./rail.js";
 import { toggleVersions } from "./topbar.js";
 
@@ -40,54 +40,21 @@ export { headerControls, renderBranchViewed, toggleBranchViewed, viewedState } f
 export function initComments() {
   state.comments.enabled = Boolean(state.info.comments);
   if (!state.comments.enabled) return;
-  const onThreadClick = (event) => {
-    const action = event.target.closest("[data-action]")?.dataset.action;
-    const card = event.target.closest(".thread");
-    const id = card && Number(card.dataset.thread);
-    if (action === "list" || action === "rail-mode") {
-      const listing = action === "list" ? !state.comments.listMode : event.target.closest("[data-mode]").dataset.mode === "list";
-      if (listing === state.comments.listMode) return;
+  wireCards([$("#rail"), $("#rail-head"), $("#diffs"), $("#branch-threads")], {
+    comments: state.comments,
+    actions,
+    setListing(listing) {
       state.comments.listMode = listing;
       renderComments();
       commentHooks.rerenderFiles();
-    } else if (action === "resolved" || action === "open") {
-      act(`/api/comments/${id}/status`, { status: action, pending: action === "open" && batching() });
-    } else if (action === "thread-menu") {
-      openThreadMenu(event.target.closest("[data-action]"));
-    } else if (action === "delete-thread") {
-      openThreadMenu(null);
-      act(`/api/comments/${id}/delete`);
-    } else if (action === "delete-message") {
-      act(`/api/comments/${id}/messages/${event.target.closest("[data-message]").dataset.message}/delete`, {}, { confirmText: "Delete this message permanently?" });
-    } else if (action === "version") {
-      commentHooks.showVersion(Number(event.target.dataset.seq));
-    } else if (card && !card.classList.contains("expanded") && !event.target.closest("a")) {
-      openClickedCard(card, event.currentTarget);
-    }
-  };
-  const onReplyKey = (event) => {
-    const input = event.target.closest("textarea.reply");
-    if (!input) return;
-    if (isSubmitKey(event)) {
-      event.preventDefault();
-      sendReply(input);
-    } else if (event.key === "Escape") {
-      input.blur();
-      deactivate();
-    }
-  };
-  const onReplyInput = (event) => {
-    const input = event.target.closest("textarea.reply");
-    if (!input) return;
-    state.comments.replyText.set(Number(input.closest(".thread").dataset.thread), input.value);
-    autosize(input);
-    scheduleLayout();
-  };
-  for (const container of [$("#rail"), $("#rail-head"), $("#diffs"), $("#branch-threads")]) {
-    container.addEventListener("click", onThreadClick);
-    container.addEventListener("keydown", onReplyKey);
-    container.addEventListener("input", onReplyInput);
-  }
+    },
+    openCard: openClickedCard,
+    deactivate,
+    scheduleLayout,
+    autosize,
+    // An outdated card's "View vN" opens the diff it was made on.
+    more: { version: (event) => commentHooks.showVersion(Number(event.target.dataset.seq)) },
+  });
 
   $("#composer-cancel").addEventListener("click", () => closeComposer());
   // Submit buttons and their batch menus, in the composer and in every card's reply box.
@@ -105,7 +72,7 @@ export function initComments() {
     }
     if (!event.target.closest?.(".thread-more")) openThreadMenu(null);
     if (submit?.closest("#composer")) submitComment();
-    else if (submit) sendReply(submit.closest(".thread").querySelector("textarea.reply"));
+    else if (submit) actions.sendReply(submit.closest(".thread").querySelector("textarea.reply"));
   });
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
@@ -139,8 +106,8 @@ export function initComments() {
     if (id !== null) activate(id);
   });
 
-  $("#batch-send").addEventListener("click", () => act("/api/comments/batch/send"));
-  $("#batch-discard").addEventListener("click", () => act("/api/comments/batch/discard", {}, { confirmText: "Discard every pending comment?" }));
+  $("#batch-send").addEventListener("click", actions.sendBatch);
+  $("#batch-discard").addEventListener("click", actions.discardBatch);
   $("#comments-btn").addEventListener("click", toggleMargin);
   $("#version").addEventListener("click", toggleVersions);
   $("#versions-menu").addEventListener("click", (event) => {

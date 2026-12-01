@@ -1,4 +1,5 @@
 /** The floating Comment button beside a selection, and the composer it opens. */
+import { placeCommentButton, placeComposer, selectedRange } from "../../../shared/comments/selection.js";
 import { releaseReload } from "../doc.js";
 import { $, autosize, toast } from "../dom.js";
 import { submitButton } from "../../../shared/lib/keys.js";
@@ -8,18 +9,9 @@ import { paintMarks } from "./marks.js";
 import { deactivate } from "./rail.js";
 
 export function updateCommentButton() {
-  const button = $("#comment-btn");
-  const selection = getSelection();
-  const range = selection.rangeCount && !selection.isCollapsed ? selection.getRangeAt(0) : null;
-  if (!state.comments.enabled || !$("#composer").hidden || !range || !blockAt(range.startContainer)) {
-    button.hidden = true;
-    return;
-  }
-  const rects = range.getClientRects();
-  const rect = rects[rects.length - 1] ?? range.getBoundingClientRect();
-  button.hidden = false;
-  button.style.left = `${Math.min(rect.right + 6, innerWidth - button.offsetWidth - 8) + scrollX}px`;
-  button.style.top = `${rect.top + scrollY - 3}px`;
+  const range = selectedRange();
+  const commentable = state.comments.enabled && $("#composer").hidden && range && blockAt(range.startContainer);
+  placeCommentButton($("#comment-btn"), commentable ? range : null);
 }
 
 export function openComposer() {
@@ -35,13 +27,10 @@ export function openComposer() {
   deactivate();
   // The version the selection came from, so the comment anchors to what was selected even if the doc moves on before it is sent.
   comments.selection = { ...anchor, sha: state.doc.sha, range: range.cloneRange() };
-  const rects = range.getClientRects();
-  const rect = rects[rects.length - 1] ?? range.getBoundingClientRect();
   const composer = $("#composer");
   $("#composer-quote").textContent = anchor.quote;
   composer.hidden = false;
-  composer.style.left = `${Math.max(8, Math.min(rect.left, innerWidth - composer.offsetWidth - 8)) + scrollX}px`;
-  composer.style.top = `${rect.bottom + scrollY + 8}px`;
+  placeComposer(composer, range, 8);
   $("#comment-btn").hidden = true;
   $("#composer-actions").innerHTML = submitButton(comments.batch, { now: "Comment", id: "composer-submit" });
   const input = $("#composer-text");

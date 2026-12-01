@@ -1,6 +1,6 @@
 /** The comment rail: docked in the margin beside the doc when there is room, else a drawer. */
 import { $, autosize, openTogglesAround, root } from "../dom.js";
-import { stackCards } from "../../../shared/lib/card-stack.js";
+import { captureReply, layoutMargin, restoreReplies } from "../../../shared/comments/margin.js";
 import { railHead, railList, threadCard } from "../../../shared/lib/cards.js";
 import { railLayout } from "../lib/layout.js";
 import { SPY_OFFSET_PX } from "../scroll.js";
@@ -51,9 +51,7 @@ export function renderRail() {
   const rail = $("#rail");
   const docked = root.classList.contains("rail-docked");
   const listing = comments.listMode || !docked;
-  const focused = document.activeElement?.closest?.("#rail .thread")?.dataset.thread;
-  const typing = document.activeElement?.matches?.("#rail textarea.reply") ? document.activeElement : null;
-  const caret = typing && [typing.selectionStart, typing.selectionEnd, typing.selectionDirection];
+  const typing = captureReply(rail);
   rail.classList.toggle("listing", listing);
   rail.style.minHeight = "";
   const body = listing
@@ -63,38 +61,24 @@ export function renderRail() {
         .map((t) => threadCard(t, cardOptions(t)))
         .join("");
   rail.innerHTML = railHead(comments.threads, { listing, docked }) + body;
-  for (const input of rail.querySelectorAll("textarea.reply")) {
-    input.value = comments.replyText.get(Number(input.closest(".thread").dataset.thread)) ?? "";
-    autosize(input);
-  }
-  const refocus = focused && rail.querySelector(`.thread[data-thread="${focused}"] textarea`);
-  if (refocus) {
-    refocus.focus({ preventScroll: true });
-    refocus.setSelectionRange(...(caret ?? [refocus.value.length, refocus.value.length]));
-  }
+  restoreReplies(rail, comments.replyText, autosize, typing);
   if (!listing) layoutRail();
 }
 
-/** Sets each margin card level with its highlight, stacked by stackCards around the open card. */
+/** Sets each margin card level with its highlight, or the closed toggle hiding it, stacked under the rail's header. */
 function layoutRail() {
   const rail = $("#rail");
   if (rail.classList.contains("listing")) return;
-  const railTop = rail.getBoundingClientRect().top;
   const head = rail.querySelector(".rail-head");
-  const minTop = head ? head.offsetTop + head.offsetHeight + CARD_GAP_PX : 0;
-  const items = [...rail.querySelectorAll(".thread")]
-    .map((card) => {
-      const range = state.comments.ranges.get(Number(card.dataset.thread));
-      return range && { card, target: visibleRect(range).top - railTop, height: card.offsetHeight };
-    })
-    .filter(Boolean)
-    .sort((a, b) => a.target - b.target);
-  if (!items.length) return;
-
-  const pivot = Math.max(0, items.findIndex((item) => item.card.classList.contains("expanded")));
-  const tops = stackCards(items, { pivot, minTop, gap: CARD_GAP_PX });
-  items.forEach((item, i) => (item.card.style.top = `${tops[i]}px`));
-  rail.style.minHeight = `${tops.at(-1) + items.at(-1).height}px`;
+  layoutMargin(rail, {
+    rectOf: (id) => {
+      const range = state.comments.ranges.get(id);
+      return range ? visibleRect(range) : null;
+    },
+    active: state.comments.active,
+    gap: CARD_GAP_PX,
+    minTop: head ? head.offsetTop + head.offsetHeight + CARD_GAP_PX : 0,
+  });
 }
 
 let layoutQueued = false;

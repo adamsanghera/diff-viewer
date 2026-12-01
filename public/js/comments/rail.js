@@ -4,8 +4,8 @@
  * thread goes through here alike; its anchor type (anchors/) says where it
  * sits and what its card lines up with.
  */
-import { stackCards } from "../../shared/lib/card-stack.js";
 import { RAIL_MODES, railHead, railList, threadCard } from "../../shared/lib/cards.js";
+import { captureReply, layoutMargin, restoreReplies } from "../../shared/comments/margin.js";
 import { holdReadingLine } from "../hold.js";
 import { $, autosize, root, state, toast } from "../state.js";
 import { anchorTypeOf, paintMarks } from "./anchors/index.js";
@@ -101,45 +101,31 @@ function renderRail() {
     return;
   }
   const threads = state.comments.threads;
+  const typing = captureReply(rail);
   head.innerHTML = railHead(threads, { listing: state.comments.listMode, modes: RAIL_MODES.code, inBar: true });
   if (state.comments.listMode) {
     rail.style.minHeight = "";
     rail.innerHTML = railList(threads, { active: state.comments.active, batching: batching(), empty: "No comments on this branch yet. Click a line number to add one." });
-    restoreReplies(rail);
+    restoreReplies(rail, state.comments.replyText, autosize, typing);
     return;
   }
   const margin = placedThreads().filter((t) => anchorTypeOf(t).where(t, { inline: false }) === "margin");
   rail.innerHTML = margin.map((t) => threadCard(t, { expanded: t.id === state.comments.active, batching: batching() })).join("");
-  restoreReplies(rail);
+  restoreReplies(rail, state.comments.replyText, autosize, typing);
   layoutRail();
 }
 
-/** Puts each margin card level with its lines (or its file's header), stacking cards that would overlap. */
+/** Puts each margin card level with its lines (or its file's header, or its passage), stacking cards that would overlap. */
 function layoutRail() {
-  const rail = $("#rail");
   if (!railShown() || state.comments.listMode) return;
-  const railTop = rail.getBoundingClientRect().top;
-  const items = [];
-  for (const card of rail.querySelectorAll(".thread")) {
-    const thread = state.comments.threads.find((t) => t.id === Number(card.dataset.thread));
-    const anchor = thread && anchorTypeOf(thread).target(thread);
-    if (!anchor) continue;
-    items.push({ card, id: thread.id, target: anchor.getBoundingClientRect().top - railTop, height: card.offsetHeight });
-  }
-  items.sort((a, b) => a.target - b.target);
-  if (!items.length) return;
-  const pivot = Math.max(0, items.findIndex((i) => i.id === state.comments.active));
-  const tops = stackCards(items, { pivot, gap: CARD_GAP });
-  items.forEach((item, i) => (item.card.style.top = `${tops[i]}px`));
-  rail.style.minHeight = `${tops.at(-1) + items.at(-1).height}px`;
-}
-
-function restoreReplies(container) {
-  for (const input of container.querySelectorAll("textarea.reply")) {
-    const id = Number(input.closest(".thread").dataset.thread);
-    input.value = state.comments.replyText.get(id) ?? "";
-    autosize(input);
-  }
+  layoutMargin($("#rail"), {
+    rectOf(id) {
+      const thread = state.comments.threads.find((t) => t.id === id);
+      return thread ? (anchorTypeOf(thread).target(thread)?.getBoundingClientRect() ?? null) : null;
+    },
+    active: state.comments.active,
+    gap: CARD_GAP,
+  });
 }
 
 export function activate(id, { scroll = false } = {}) {

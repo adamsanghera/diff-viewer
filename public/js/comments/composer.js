@@ -3,6 +3,7 @@
  * the whole branch, or a passage of the description (from the floating
  * Comment button beside a text selection).
  */
+import { placeCommentButton, placeComposer, selectedRange } from "../../shared/comments/selection.js";
 import { anchorLabel } from "../../shared/lib/cards.js";
 import { submitButton } from "../../shared/lib/keys.js";
 import { $, autosize, postJson, state, toast } from "../state.js";
@@ -26,9 +27,7 @@ export function openComposer(target, anchorEl) {
   $("#composer-text").setAttribute("aria-label", where);
   $("#comment-btn").hidden = true;
   composer.hidden = false;
-  const rect = anchorEl.getBoundingClientRect();
-  composer.style.top = `${rect.bottom + scrollY + 6}px`;
-  composer.style.left = `${Math.max(8, Math.min(rect.left, innerWidth - composer.offsetWidth - 8)) + scrollX}px`;
+  placeComposer(composer, anchorEl, 6);
   $("#composer-actions").innerHTML = submitButton(batching(), { now: "Comment", id: "composer-submit" });
   const input = $("#composer-text");
   autosize(input);
@@ -55,18 +54,9 @@ export function closeComposer({ keepText = false } = {}) {
 
 /** Shows the floating Comment button beside a selection of the description's text, or hides it. */
 export function updateCommentButton() {
-  const button = $("#comment-btn");
-  const selection = getSelection();
-  const range = selection.rangeCount && !selection.isCollapsed ? selection.getRangeAt(0) : null;
-  if (!state.comments.enabled || composerOpen() || !range || !descriptionBlocks.blockAt(range.startContainer) || state.version?.old) {
-    button.hidden = true;
-    return;
-  }
-  const rects = range.getClientRects();
-  const rect = rects[rects.length - 1] ?? range.getBoundingClientRect();
-  button.hidden = false;
-  button.style.left = `${Math.min(rect.right + 6, innerWidth - button.offsetWidth - 8) + scrollX}px`;
-  button.style.top = `${rect.top + scrollY - 3}px`;
+  const range = selectedRange();
+  const commentable = state.comments.enabled && !composerOpen() && range && descriptionBlocks.blockAt(range.startContainer) && !state.version?.old;
+  placeCommentButton($("#comment-btn"), commentable ? range : null);
 }
 
 /** The Comment button: opens the composer on the selected text of the description. */

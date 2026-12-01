@@ -1,30 +1,12 @@
 /** The comment controls in the top bar: the comments button, the batch bar, and the version chip and menu. */
+import { renderCommentChrome as renderSharedChrome } from "../../../shared/comments/chrome.js";
 import { $, getJson, toast } from "../dom.js";
 import { ago } from "../../../shared/lib/format.js";
 import { encodePath } from "../lib/paths.js";
 import { state } from "../state.js";
 
 export function renderCommentChrome() {
-  const comments = state.comments;
-  const unresolved = comments.threads.filter((t) => t.status !== "resolved");
-  const waiting = unresolved.filter((t) => t.waitingOn === "human").length;
-  const button = $("#comments-btn");
-  button.hidden = !comments.threads.length;
-  button.classList.toggle("attention", waiting > 0);
-  button.title = `${unresolved.length} unresolved, ${waiting} waiting on you`;
-  $("#comments-count").textContent = unresolved.length || "";
-  $("#batch").hidden = !comments.pendingCount;
-  $("#batch-count").textContent = `${comments.pendingCount} pending`;
-  $("#batch-count").title = "Comments and replies in your batch, across all docs. Agents see them only after you send.";
-  const chip = $("#version");
-  const version = comments.version;
-  chip.hidden = !version;
-  if (version) {
-    const old = version.seq !== version.latestSeq;
-    chip.textContent = old ? `v${version.seq} of ${version.latestSeq}` : `v${version.seq}`;
-    chip.classList.toggle("old", old);
-    chip.title = `Version ${version.seq} of this doc. Each comment remembers the version it was made on. Click for every version.`;
-  }
+  renderSharedChrome($, { threads: state.comments.threads, pendingCount: state.comments.pendingCount, version: state.comments.version, noun: "this doc" });
 }
 
 export async function toggleVersionsMenu() {
