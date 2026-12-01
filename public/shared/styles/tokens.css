@@ -1,0 +1,153 @@
+/*
+ * The design tokens galley's diff view and docs view share: colors in both
+ * themes, what each comment state looks like, type, radii, shadows and fonts.
+ * Each view's own stylesheet adds its layout tokens (widths, bar heights).
+ *
+ * Every pairing here meets WCAG contrast in both themes, and
+ * test/palette.test.mjs checks it. Text, and every semantic and state color
+ * (each is small text somewhere), reads at 4.5:1 on each background and on
+ * its own -soft tint. Faint text and draft marks reach 3:1. Each --on-*
+ * reads at 4.5:1 on its fill.
+ *
+ * If you change a --state-* color's hue, also change the ::highlight() rules
+ * in public/styles.css and public/docs/styles/highlights.css, which cannot
+ * read custom properties. They tint text with a brighter tone of the same
+ * hue, since a wash of the darker text-safe tone turns muddy.
+ */
+@font-face {
+  font-family: "InterVariable";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/inter/inter-latin-wght-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Monaspace Neon";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/monaspace-neon/monaspace-neon-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Monaspace Neon";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/monaspace-neon/monaspace-neon-latin-600-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/ibm-plex-mono/ibm-plex-mono-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/ibm-plex-mono/ibm-plex-mono-latin-500-normal.woff2") format("woff2");
+}
+
+:root {
+  /* The page is the near-white chrome; panes, cards and documents are white on it. */
+  --bg-page: rgb(252, 252, 253);
+  --bg: rgb(255, 255, 255);
+  --bg-soft: rgba(0, 0, 53, 0.04);
+  --bg-chrome: rgb(252, 252, 253);
+  --bg-sidebar: rgb(252, 252, 253);
+  --bg-control: rgba(0, 0, 53, 0.06);
+  --hover: rgba(0, 0, 53, 0.04);
+  --border: rgba(0, 0, 53, 0.1);
+  --border-strong: rgba(0, 0, 53, 0.14);
+  --text: rgb(61, 61, 67);
+  --text-soft: rgb(102, 102, 112);
+  --text-faint: rgb(145, 145, 158);
+  --accent: rgb(45, 95, 225);
+  --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
+  --on-accent: rgb(255, 255, 255);
+  --link: rgb(38, 87, 213);
+  --success: rgb(45, 120, 52);
+  --success-soft: color-mix(in srgb, var(--success) 12%, transparent);
+  --warning: rgb(168, 84, 0);
+  --warning-soft: color-mix(in srgb, var(--warning) 10%, transparent);
+  --merged: rgb(124, 71, 221);
+  --merged-soft: color-mix(in srgb, var(--merged) 12%, transparent);
+  --danger: rgb(206, 68, 68);
+  --code-bg: rgba(0, 0, 53, 0.04);
+
+  /* What a comment's color says, on its card, chips, ticks, pills and tinted lines. --on-state-* is the text on a filled one. */
+  --state-open: rgb(180, 93, 0);
+  --state-suggested: var(--success);
+  --state-outdated: var(--warning);
+  --state-turn: var(--accent);
+  --state-draft: var(--text-faint);
+  --on-state-open: rgb(255, 255, 255);
+  --on-state-suggested: rgb(255, 255, 255);
+  --on-state-outdated: rgb(255, 255, 255);
+  --on-state-turn: var(--on-accent);
+
+  --text-2xs: 10px;
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-md: 13px;
+  --text-lg: 14px;
+  --weight-medium: 450;
+  --weight-semibold: 600;
+
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-pill: 9999px;
+  --hairline: 0.5px;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 53, 0.04);
+  --shadow-md: 0 4px 16px rgba(0, 0, 53, 0.1);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 53, 0.16);
+  --shadow-panel: 0 8px 30px rgba(0, 0, 53, 0.16);
+
+  --font: InterVariable, Inter, system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --code-font: "Monaspace Neon", ui-monospace, SFMono-Regular, Menlo, monospace;
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --bg-page: rgb(30, 30, 32);
+  --bg: rgb(38, 38, 42);
+  --bg-soft: rgba(223, 223, 255, 0.06);
+  --bg-chrome: rgb(30, 30, 32);
+  --bg-sidebar: rgb(30, 30, 32);
+  --bg-control: rgba(223, 223, 255, 0.08);
+  --hover: rgba(223, 223, 255, 0.06);
+  --border: rgba(223, 223, 255, 0.12);
+  --border-strong: rgba(223, 223, 255, 0.18);
+  --text: rgb(232, 232, 237);
+  --text-soft: rgb(217, 217, 224);
+  --text-faint: rgb(152, 152, 164);
+  /* Light enough to read as text on the dark grounds, so what sits on a filled accent or state is dark ink, not white. */
+  --accent: rgb(106, 167, 255);
+  --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
+  --on-accent: rgb(30, 30, 32);
+  --link: rgb(157, 202, 255);
+  --success: rgb(87, 192, 97);
+  --success-soft: color-mix(in srgb, var(--success) 16%, transparent);
+  --warning: rgb(249, 129, 0);
+  --warning-soft: color-mix(in srgb, var(--warning) 16%, transparent);
+  --merged: rgb(187, 149, 249);
+  --merged-soft: color-mix(in srgb, var(--merged) 18%, transparent);
+  --danger: rgb(217, 108, 108);
+  --state-open: rgb(240, 124, 0);
+  --on-state-open: rgb(30, 30, 32);
+  --on-state-suggested: rgb(30, 30, 32);
+  --on-state-outdated: rgb(30, 30, 32);
+  --code-bg: rgba(223, 223, 255, 0.06);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.5);
+  --shadow-panel: 0 8px 30px rgba(0, 0, 0, 0.5);
+  color-scheme: dark;
+}

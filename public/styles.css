@@ -1,70 +1,10 @@
 /*
- * Tokens: Graphite's (app.graphite.com), read off a live PR page on 2026-10-29.
- * The page is the near-white chrome; panes, cards and diffs are white on it.
+ * The diff view's stylesheet. Colors, type, radii, shadows and fonts come from
+ * the tokens both views share; this adds the diff rows' colors and the layout.
  */
-@font-face {
-  font-family: "InterVariable";
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  src: url("/fonts/inter/inter-latin-wght-normal.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Monaspace Neon";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("/fonts/monaspace-neon/monaspace-neon-latin-400-normal.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Monaspace Neon";
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url("/fonts/monaspace-neon/monaspace-neon-latin-600-normal.woff2") format("woff2");
-}
-@font-face {
-  font-family: "IBM Plex Mono";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("/fonts/ibm-plex-mono/ibm-plex-mono-latin-400-normal.woff2") format("woff2");
-}
-@font-face {
-  font-family: "IBM Plex Mono";
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url("/fonts/ibm-plex-mono/ibm-plex-mono-latin-500-normal.woff2") format("woff2");
-}
+@import "shared/styles/tokens.css";
 
 :root {
-  --bg-page: rgb(252, 252, 253);
-  --bg: rgb(255, 255, 255);
-  --bg-soft: rgba(0, 0, 53, 0.04);
-  --bg-chrome: rgb(252, 252, 253);
-  --bg-sidebar: rgb(252, 252, 253);
-  --bg-control: rgba(0, 0, 53, 0.06);
-  --hover: rgba(0, 0, 53, 0.04);
-  --border: rgba(0, 0, 53, 0.1);
-  --border-strong: rgba(0, 0, 53, 0.14);
-  --text: rgb(61, 61, 67);
-  --text-soft: rgb(102, 102, 112);
-  --text-faint: rgb(152, 152, 164);
-  --accent: rgb(53, 101, 226);
-  --accent-soft: color-mix(in srgb, rgb(53, 101, 226) 12%, transparent);
-  --link: rgb(38, 87, 213);
-  --success: rgb(58, 154, 67);
-  --success-soft: color-mix(in srgb, rgb(58, 154, 67) 12%, transparent);
-  --warning: rgb(214, 107, 0);
-  --warning-soft: color-mix(in srgb, rgb(240, 124, 0) 10%, transparent);
-  --merged: rgb(130, 80, 223);
-  --merged-soft: color-mix(in srgb, rgb(130, 80, 223) 12%, transparent);
-  --danger: rgb(210, 83, 83);
-  --on-accent: rgb(255, 255, 255);
-  --code-bg: rgba(0, 0, 53, 0.04);
-
-  /* Diff rows, as Graphite colors them. */
   /* GitHub's diff colors: pale enough that syntax colors keep their contrast on them. */
   --diff-added: rgb(230, 255, 236);
   --diff-removed: rgb(255, 235, 233);
@@ -75,31 +15,7 @@
   --diff-added-number: rgb(26, 127, 55);
   --diff-removed-number: rgb(207, 34, 46);
   /* Lines picked for a comment: light, so a picked changed line still reads as green or red. */
-  --select-tint: color-mix(in srgb, rgb(53, 101, 226) 7%, transparent);
-
-  --text-2xs: 10px;
-  --text-xs: 11px;
-  --text-sm: 12px;
-  --text-md: 13px;
-  --text-lg: 14px;
-  --weight-medium: 450;
-  --weight-semibold: 600;
-  --radius-xs: 4px;
-  --radius-sm: 6px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-xl: 12px;
-  --radius-pill: 9999px;
-  --hairline: 0.5px;
-  --shadow-sm: 0 1px 2px rgba(0, 0, 53, 0.04);
-  --shadow-md: 0 4px 16px rgba(0, 0, 53, 0.1);
-  --shadow-lg: 0 12px 32px rgba(0, 0, 53, 0.16);
-
-  /* What a comment's color says, on its card, chips and tinted lines (comments.js ROW_MARK_CSS repeats these for Pierre's shadow roots). */
-  --state-open: rgb(240, 124, 0);
-  --state-suggested: var(--success);
-  --state-outdated: var(--warning);
-  --state-turn: var(--accent);
+  --select-tint: color-mix(in srgb, var(--accent) 7%, transparent);
 
   --topbar: 48px;
   --subbar: 40px;
@@ -110,33 +26,9 @@
   --reading-width: 860px;
   --rail-width: 300px;
   --rail-gap: 16px;
-  --font: InterVariable, Inter, system-ui, sans-serif;
-  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  --code-font: "Monaspace Neon", ui-monospace, SFMono-Regular, Menlo, monospace;
-  color-scheme: light;
 }
 
 [data-theme="dark"] {
-  --bg-page: rgb(30, 30, 32);
-  --bg: rgb(38, 38, 42);
-  --bg-soft: rgba(223, 223, 255, 0.06);
-  --bg-chrome: rgb(30, 30, 32);
-  --bg-sidebar: rgb(30, 30, 32);
-  --bg-control: rgba(223, 223, 255, 0.08);
-  --hover: rgba(223, 223, 255, 0.06);
-  --border: rgba(223, 223, 255, 0.12);
-  --border-strong: rgba(223, 223, 255, 0.18);
-  --text: rgb(232, 232, 237);
-  --text-soft: rgb(217, 217, 224);
-  --text-faint: rgb(152, 152, 164);
-  --accent-soft: color-mix(in srgb, rgb(53, 101, 226) 24%, transparent);
-  --link: rgb(157, 202, 255);
-  --warning: rgb(240, 124, 0);
-  --warning-soft: color-mix(in srgb, rgb(240, 124, 0) 16%, transparent);
-  --success-soft: color-mix(in srgb, rgb(58, 154, 67) 20%, transparent);
-  --merged: rgb(171, 125, 248);
-  --merged-soft: color-mix(in srgb, rgb(171, 125, 248) 18%, transparent);
-  --code-bg: rgba(223, 223, 255, 0.06);
   --diff-added: rgba(46, 160, 67, 0.13);
   --diff-removed: rgba(248, 81, 73, 0.1);
   --diff-added-word: rgba(46, 160, 67, 0.26);
@@ -145,11 +37,7 @@
   --diff-removed-gutter: rgba(248, 81, 73, 0.3);
   --diff-added-number: rgb(126, 231, 135);
   --diff-removed-number: rgb(255, 161, 152);
-  --select-tint: color-mix(in srgb, rgb(53, 101, 226) 16%, transparent);
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
-  --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.45);
-  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.5);
-  color-scheme: dark;
+  --select-tint: color-mix(in srgb, var(--accent) 16%, transparent);
 }
 
 /* Pierre's diffs take their fonts from these, which pass into its shadow roots. Row colors are set inside them (main.js GRAPHITE_DIFF_CSS). */
@@ -637,6 +525,7 @@ h1 .badge-merged { vertical-align: middle; font-size: var(--text-sm); }
 .description-body blockquote { padding-left: 10px; border-left: 2px solid var(--border-strong); color: var(--text-soft); }
 .description-body table { border-collapse: collapse; font-size: var(--text-md); }
 .description-body th, .description-body td { padding: 4px 8px; border: var(--hairline) solid var(--border-strong); }
+/* Spelled out because ::highlight() cannot reliably read custom properties: each is its --state-* token's hue (public/shared/styles/tokens.css). */
 ::highlight(dv-description-open) { background-color: rgba(240, 124, 0, 0.2); }
 ::highlight(dv-description-turn) { background-color: rgba(53, 101, 226, 0.18); }
 ::highlight(dv-description-suggested) { background-color: rgba(58, 154, 67, 0.2); }

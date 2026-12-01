@@ -375,6 +375,13 @@ test("fonts come from their packages, and /fonts/ serves nothing else", async ()
   assert.equal((await get("/fonts/inter/..%2F..%2F..%2Fpackage.json")).status, 404);
 });
 
+test("the diff view's stylesheet arrives bundled with the shared tokens", async () => {
+  const { get } = await serve(stackRepo());
+  const css = (await get("/static/styles.css")).body;
+  assert.doesNotMatch(css, /@import/);
+  assert.match(css, /--state-open:/);
+});
+
 test("static files cannot climb out of their folder", async () => {
   const repo = stackRepo();
   const { get } = await serve(repo);

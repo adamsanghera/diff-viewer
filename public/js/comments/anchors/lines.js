@@ -29,10 +29,10 @@ code[data-unified] [data-selected-line],
 :host([data-dv-select-side="additions"]) code[data-deletions],
 :host([data-dv-select-side="deletions"]) code[data-additions] { --diffs-selection-number-fg: var(--diffs-fg-number); }
 [data-dv-comment] { box-shadow: inset 3px 0 0 var(--dv-mark); cursor: pointer; }
-[data-dv-comment="open"] { --dv-mark: rgb(240, 124, 0); --dv-tint: rgba(240, 124, 0, 0.12); --dv-tint-active: rgba(240, 124, 0, 0.26); }
-[data-dv-comment="turn"] { --dv-mark: rgb(53, 101, 226); --dv-tint: rgba(53, 101, 226, 0.1); --dv-tint-active: rgba(53, 101, 226, 0.24); }
-[data-dv-comment="suggested"] { --dv-mark: rgb(58, 154, 67); --dv-tint: rgba(58, 154, 67, 0.12); --dv-tint-active: rgba(58, 154, 67, 0.26); }
-[data-dv-comment="pending"] { --dv-mark: rgb(152, 152, 164); --dv-tint: rgba(152, 152, 164, 0.14); --dv-tint-active: rgba(152, 152, 164, 0.3); }
+[data-dv-comment="open"] { --dv-mark: var(--state-open); --dv-tint: color-mix(in srgb, var(--state-open) 12%, transparent); --dv-tint-active: color-mix(in srgb, var(--state-open) 26%, transparent); }
+[data-dv-comment="turn"] { --dv-mark: var(--state-turn); --dv-tint: color-mix(in srgb, var(--state-turn) 10%, transparent); --dv-tint-active: color-mix(in srgb, var(--state-turn) 24%, transparent); }
+[data-dv-comment="suggested"] { --dv-mark: var(--state-suggested); --dv-tint: color-mix(in srgb, var(--state-suggested) 12%, transparent); --dv-tint-active: color-mix(in srgb, var(--state-suggested) 26%, transparent); }
+[data-dv-comment="pending"] { --dv-mark: var(--state-draft); --dv-tint: color-mix(in srgb, var(--state-draft) 14%, transparent); --dv-tint-active: color-mix(in srgb, var(--state-draft) 30%, transparent); }
 [data-dv-active] { --dv-tint: var(--dv-tint-active); box-shadow: inset 4px 0 0 var(--dv-mark); }
 `;
 

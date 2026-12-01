@@ -4,7 +4,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { bundleCss } from "../../lib/docs/css-bundle.mjs";
+import { bundleCss } from "../lib/css-bundle.mjs";
 
 async function styles(files) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "mdview-css-"));
@@ -32,11 +32,15 @@ test("a missing file or an import cycle fails loudly", async () => {
   await assert.rejects(bundleCss(path.join(cycle, "index.css")), /CSS import cycle: index.css -> a.css -> index.css/);
 });
 
-test("the viewer's stylesheet bundles with no import left over", async () => {
-  const entry = fileURLToPath(new URL("../../public/docs/styles/index.css", import.meta.url));
-  const css = await bundleCss(entry);
-  assert.doesNotMatch(css, /@import/);
-  for (const name of (await fs.readdir(path.dirname(entry))).filter((f) => f !== "index.css")) {
-    assert.match(css, new RegExp(`/\\* ${name.replace(".", "\\.")} \\*/`), `${name} is in the bundle`);
+test("both views' stylesheets bundle with no import left over, and with the shared tokens", async () => {
+  const docs = fileURLToPath(new URL("../public/docs/styles/index.css", import.meta.url));
+  const diff = fileURLToPath(new URL("../public/styles.css", import.meta.url));
+  const [docsCss, diffCss] = await Promise.all([bundleCss(docs), bundleCss(diff)]);
+  for (const css of [docsCss, diffCss]) {
+    assert.doesNotMatch(css, /@import/);
+    assert.match(css, /--state-open:/);
+  }
+  for (const name of (await fs.readdir(path.dirname(docs))).filter((f) => f !== "index.css")) {
+    assert.match(docsCss, new RegExp(`/\\* ${name.replace(".", "\\.")} \\*/`), `${name} is in the docs bundle`);
   }
 });

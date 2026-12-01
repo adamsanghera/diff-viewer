@@ -1,4 +1,5 @@
-/* The viewer's stylesheet, in cascade order. The server inlines these imports into one file (lib/css-bundle.mjs). */
+/* The viewer's stylesheet, in cascade order. The server inlines these imports into one file (lib/css-bundle.mjs). The shared tokens come first. */
+@import "../../shared/styles/tokens.css";
 @import "tokens.css";
 @import "base.css";
 @import "chrome.css";

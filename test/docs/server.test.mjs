@@ -118,6 +118,14 @@ test("the tree lists Markdown files under the root", async () => {
   assert.deepEqual([...res.files].sort(), ["README.md", "notes/draft.md", "notes/plan.md"]);
 });
 
+test("the docs-only server serves the pages' fonts, and nothing else under /fonts/", async () => {
+  const font = await get("/fonts/inter/inter-latin-wght-normal.woff2");
+  assert.equal(font.status, 200);
+  assert.equal(font.headers["content-type"], "font/woff2");
+  assert.equal((await get("/fonts/express/index.js")).status, 404);
+  assert.equal((await get("/fonts/inter/..%2F..%2F..%2Fpackage.json")).status, 404);
+});
+
 test("files outside the root are refused", async () => {
   [
     await get("/docs/raw/notes%2F..%2F..%2F..%2Fetc%2Fpasswd"),
@@ -329,11 +337,12 @@ test("a write from another process streams a comments event", async () => {
   assert.match(stream, /event: comments/);
 });
 
-test("the stylesheet is served as one bundle of the files under public/styles", async () => {
+test("the stylesheet is served as one bundle of the docs view's styles and the shared tokens", async () => {
   const res = await get("/docs/static/style.css");
   assert.equal(res.status, 200);
   assert.match(res.headers["content-type"], /^text\/css/);
-  assert.match(res.body, /\/\* tokens\.css \*\/\n:root \{/);
+  assert.match(res.body, /\/\* \.\.\/\.\.\/shared\/styles\/tokens\.css \*\/\n[^]*--state-open:/);
+  assert.match(res.body, /\/\* tokens\.css \*\/\n/);
   assert.doesNotMatch(res.body, /@import/);
 });
 
