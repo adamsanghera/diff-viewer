@@ -11,9 +11,9 @@ A local viewer for stacked branches. Point it at a repo, and it opens a browser 
 ## Setup
 
 ```bash
-cd ~/mono/diff-viewer
+cd ~/mono/galley
 npm install
-ln -s ~/mono/diff-viewer/bin/galley.mjs ~/.local/bin/galley   # or npm link
+ln -s ~/mono/galley/bin/galley.mjs ~/.local/bin/galley   # or npm link
 ```
 
 The first start bundles Pierre's renderer into `public/vendor/` (under a second; rebuilt whenever `package-lock.json` changes).
