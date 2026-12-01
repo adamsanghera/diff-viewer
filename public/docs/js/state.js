@@ -11,6 +11,8 @@ function readJson(key, fallback) {
 export const state = {
   info: null,
   files: [],
+  /** {human, agent}: unresolved threads by whose turn, by file, leaving out files with none. Empty when a server started before counts existed sends none. */
+  unresolved: {},
   doc: null,
   headings: [],
   events: null,

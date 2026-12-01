@@ -120,6 +120,33 @@ test("Enter is a new line, and batching stays on for the next comment and reply 
   assert.equal(await page.eval(() => document.querySelector("#rail .thread.expanded [data-submit]").textContent), "Reply", "a pending draft does not turn batching back on");
 });
 
+test("the file list badges docs' threads by whose turn they are, and a closed folder sums its docs'", { skip: chromeMissing }, async (t) => {
+  const NOTE = "# Note\n\nA side note.\n";
+  let plan;
+  let suggested;
+  const { page, viewer } = await setup(t, {
+    files: { "plan.md": PLAN, "notes/note.md": NOTE },
+    before: (v) => {
+      plan = threadOn(v, "Then the viewer reads it.");
+      [suggested] = ["A side note.", "Note"].map((quote) => v.store.createThread({ file: v.file("notes/note.md"), content: NOTE, quote, body: "Hm.", author: HUMAN }));
+      v.store.setStatus(suggested, "suggested", AGENT, "Reworded it.");
+    },
+  });
+  const badges = () =>
+    page.eval(() => [...document.querySelectorAll("#tree .unresolved")].map((b) => `${b.parentElement.querySelector(".name").textContent} ${b.dataset.waitingOn} ${b.textContent}`));
+  await page.waitFor(() => document.querySelectorAll("#tree .unresolved").length === 3, { what: "the badges" });
+  assert.deepEqual(await badges(), ["notes human 1", "notes agent 1", "plan agent 1"]);
+
+  await click(page, "#tree .dir-label");
+  assert.deepEqual(await badges(), ["note human 1", "note agent 1", "plan agent 1"], "an open folder leaves the counts to its docs");
+
+  viewer.store.reply(plan, "It reads it now.", AGENT);
+  await page.waitFor(() => document.querySelector('#tree .file[data-path="plan.md"] .unresolved')?.dataset.waitingOn === "human", { what: "plan.md to turn to the human" });
+  viewer.store.setStatus(suggested, "resolved", HUMAN);
+  await page.waitFor(() => document.querySelectorAll("#tree .unresolved").length === 2, { what: "the resolved thread's badge to clear" });
+  assert.deepEqual(await badges(), ["note agent 1", "plan human 1"]);
+});
+
 test("a closed card resolves in one click, which clears its highlight", { skip: chromeMissing }, async (t) => {
   const { page } = await setup(t, { before: (v) => threadOn(v, "Then the viewer reads it.") });
   await page.waitFor(() => CSS.highlights.get("mdview-comment-open")?.size === 1, { what: "the highlight" });

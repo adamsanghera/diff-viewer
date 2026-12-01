@@ -9,6 +9,7 @@ import { startServer } from "../../lib/docs/server.mjs";
 import { openStore } from "../../lib/docs/store.mjs";
 
 const AGENT = { name: "agent", kind: "agent", session: null };
+const HUMAN = { name: "adam", kind: "human" };
 
 let dir;
 let home;
@@ -124,6 +125,20 @@ test("the docs-only server serves the pages' fonts, and nothing else under /font
   assert.equal(font.headers["content-type"], "font/woff2");
   assert.equal((await get("/fonts/express/index.js")).status, 404);
   assert.equal((await get("/fonts/inter/..%2F..%2F..%2Fpackage.json")).status, 404);
+});
+
+test("the tree counts each doc's unresolved threads by whose turn", async (t) => {
+  const file = path.join(dir, "notes", "counted.md");
+  await fs.writeFile(file, "# Counted\n");
+  t.after(() => fs.rm(file));
+  const id = store.createThread({ file, content: "# Counted\n", blockIndex: 0, body: "Why?", author: AGENT });
+  const unresolved = async () => JSON.parse((await get("/docs/api/tree")).body).unresolved["notes/counted.md"];
+  assert.deepEqual(await unresolved(), { human: 1, agent: 0 }, "an agent's question waits on the human");
+  store.reply(id, "Because.", HUMAN);
+  assert.deepEqual(await unresolved(), { human: 0, agent: 1 });
+
+  store.setStatus(id, "resolved", HUMAN);
+  assert.equal(await unresolved(), undefined);
 });
 
 test("files outside the root are refused", async () => {

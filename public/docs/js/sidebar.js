@@ -26,6 +26,31 @@ export function showSidebar() {
   else if (root.classList.contains("no-sidebar")) toggleSidebar();
 }
 
+const NONE = { human: 0, agent: 0 };
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+/** Pills counting unresolved threads waiting on you and on an agent, each left out at zero. `where` ends their titles. */
+function unresolvedBadges({ human, agent }, where = "") {
+  const pill = (side, n, title) => (n ? `<span class="unresolved" data-waiting-on="${side}" title="${escapeHtml(title + where)}">${n}</span>` : "");
+  return pill("human", human, `${plural(human, "thread")} waiting on you`) + pill("agent", agent, `${plural(agent, "thread")} waiting on an agent`);
+}
+
+/** Unresolved threads, by whose turn, in every doc inside `node` at any depth. */
+function unresolvedIn(node) {
+  const total = { ...NONE };
+  for (const file of node.files) {
+    const counts = state.unresolved[file] ?? NONE;
+    total.human += counts.human;
+    total.agent += counts.agent;
+  }
+  for (const child of node.dirs.values()) {
+    const counts = unresolvedIn(child);
+    total.human += counts.human;
+    total.agent += counts.agent;
+  }
+  return total;
+}
+
 function renderNode(node, prefix, expandAll) {
   const list = document.createElement("ul");
   for (const [name, child] of node.dirs) {
@@ -35,7 +60,9 @@ function renderNode(node, prefix, expandAll) {
     const button = document.createElement("button");
     button.className = "dir-label";
     button.setAttribute("aria-expanded", String(open));
-    button.innerHTML = `${CHEVRON}<span>${escapeHtml(name)}</span>`;
+    // An open folder shows its docs' own badges, so only a closed one sums them.
+    const badges = open ? "" : unresolvedBadges(unresolvedIn(child), " inside");
+    button.innerHTML = `${CHEVRON}<span class="name">${escapeHtml(name)}</span>${badges}`;
     button.addEventListener("click", () => {
       if (state.expanded.has(dirPath)) state.expanded.delete(dirPath);
       else state.expanded.add(dirPath);
@@ -53,7 +80,7 @@ function renderNode(node, prefix, expandAll) {
     link.href = `/docs/view/${encodePath(file)}`;
     link.title = file;
     link.dataset.path = file;
-    link.textContent = file.split("/").pop().replace(/\.(md|markdown|mdx)$/i, "");
+    link.innerHTML = `<span class="name">${escapeHtml(file.split("/").pop().replace(/\.(md|markdown|mdx)$/i, ""))}</span>${unresolvedBadges(state.unresolved[file] ?? NONE)}`;
     if (file === state.doc?.path) link.classList.add("active");
     item.append(link);
     list.append(item);
@@ -95,7 +122,7 @@ export function revealActiveFile() {
 
 export async function refreshTree() {
   try {
-    state.files = (await getJson("/docs/api/tree")).files;
+    ({ files: state.files, unresolved: state.unresolved = {} } = await getJson("/docs/api/tree"));
     renderTree();
   } catch {
     // The server may be restarting. The next focus or change retries.

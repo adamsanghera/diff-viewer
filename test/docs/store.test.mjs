@@ -326,6 +326,22 @@ test("docsUnder finds tracked docs at any depth inside a folder, and nothing bes
   );
 });
 
+test("unresolvedUnder counts each doc's unresolved threads by whose turn, by path inside the folder", async () => {
+  await fs.mkdir(path.join(dir, "counted", "sub"), { recursive: true });
+  const top = await writeDoc("counted/top.md", "Top.\n");
+  const nested = await writeDoc("counted/sub/nested.md", "Nested.\n\nTwice.\n");
+  const done = await writeDoc("counted/done.md", "Done.\n");
+  const outside = await writeDoc("counted-sibling.md", "Beside the folder.\n");
+  comment(top, "Top.\n");
+  const suggested = comment(nested, "Nested.\n\nTwice.\n");
+  comment(nested, "Nested.\n\nTwice.\n", { blockIndex: 1 });
+  store.setStatus(comment(done, "Done.\n"), "resolved", ADAM);
+  comment(outside, "Beside the folder.\n");
+  store.setStatus(suggested, "suggested", AGENT, "Fixed.");
+
+  assert.deepEqual(store.unresolvedUnder(path.join(dir, "counted")), { "sub/nested.md": { human: 1, agent: 1 }, "top.md": { human: 0, agent: 1 } });
+});
+
 test("pending comments stay out of agent views until the batch is sent", async () => {
   const content = "Alpha.\n\nBeta.\n";
   const file = await writeDoc("batch.md", content);

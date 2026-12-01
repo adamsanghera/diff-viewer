@@ -243,6 +243,9 @@ function watch(rel) {
     if (docHooks.holdReload()) setReloadWaiting(true);
     else reloadDoc();
   });
-  source.addEventListener("comments", () => docHooks.commentsChanged());
+  source.addEventListener("comments", () => {
+    docHooks.commentsChanged();
+    refreshTree();
+  });
   state.events = { rel, source };
 }

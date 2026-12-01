@@ -57,7 +57,7 @@ async function init() {
   try {
     const [info, tree] = await Promise.all([getJson("/docs/api/info"), getJson("/docs/api/tree")]);
     state.info = info;
-    state.files = tree.files;
+    ({ files: state.files, unresolved: state.unresolved = {} } = tree);
     // On a repo's viewer, the docs link back to its stack.
     const diffView = $("#diff-view-link");
     diffView.hidden = !info.diffView;
