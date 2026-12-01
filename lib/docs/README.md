@@ -66,7 +66,7 @@ To keep an agent from reacting to each comment in turn, batch them. The chevron 
 
 `wait` returns within milliseconds of a comment while a viewer is open, because each viewer streams a doorbell event the moment the store changes and `wait` listens to it. With no viewer, `wait` checks the store itself every 100 ms. An agent should answer every thread waiting on it before it waits again, since anything left unanswered returns at once.
 
-Only you can delete, and only in the viewer: **Delete thread** in a card's ⋯ menu removes the whole thread (picking it is the confirmation), and the × beside a reply removes that reply. Deleting is permanent. When a doc's last thread goes, mdview drops its stored versions too. [`skills/mdview-comments/SKILL.md`](skills/mdview-comments/SKILL.md) teaches an agent this loop. Copy it into your agent's skills folder.
+Only you can delete, and only in the viewer: **Delete thread** in a card's ⋯ menu removes the whole thread (picking it is the confirmation), and the × beside a reply removes that reply. Deleting is permanent. When a doc's last thread goes, mdview drops its stored versions too. galley's [`skills/galley-comments/SKILL.md`](../../skills/galley-comments/SKILL.md) teaches an agent this loop, in its Docs section, along with the diff view's. Copy it into your agent's skills folder.
 
 mdview never writes your docs. Comments live in galley's store, `~/.galley/peanut.sqlite3` (set `GALLEY_HOME` to move it; `MDVIEW_HOME` still works), kept by [peanut](../../../peanut), and keyed by each file's real path. Once a doc has a comment, mdview keeps a copy of each version of it that it sees, and each comment remembers the version it was made on:
 

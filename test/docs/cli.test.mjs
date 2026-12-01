@@ -375,3 +375,13 @@ test("opening a doc in a repo whose diff viewer runs links to that viewer's docs
     unregister();
   }
 });
+
+test("the docs comments CLI names itself as it was run: galley docs comments, or mdview comments", () => {
+  const galley = fileURLToPath(new URL("../../bin/galley.mjs", import.meta.url));
+  const asGalley = spawnSync(process.execPath, ["--disable-warning=ExperimentalWarning", galley, "docs", "comments", "nope"], { cwd: dir, env, encoding: "utf8" });
+  assert.equal(asGalley.status, 2);
+  assert.match(asGalley.stderr, /^galley docs comments: unknown verb "nope"/);
+  assert.match(asGalley.stderr, /Usage: galley docs comments <verb>/);
+  const asMdview = spawnSync(process.execPath, ["--disable-warning=ExperimentalWarning", BIN, "comments", "nope"], { cwd: dir, env, encoding: "utf8" });
+  assert.match(asMdview.stderr, /^mdview comments: unknown verb "nope"/);
+});

@@ -44,7 +44,10 @@ test("the page shows the stack, the branch's files, and its diff", options, asyn
     }),
   );
   assert.deepEqual(line, ["none", "mid-edge", "edge-edge", "edge-mid"], "a line runs from the top branch's dot down to trunk's");
-  await page.waitFor(() => document.querySelector("#stack .stack-size .add"), { what: "each branch's size" });
+  // The stack can arrive with only the sizes the server had worked out, and the rest fill in after, so wait for every branch's.
+  await page.waitFor(() => [...document.querySelectorAll("#stack .stack-row[data-branch]")].every((row) => row.querySelector(".stack-size .add")), {
+    what: "each branch's size",
+  });
   assert.deepEqual(
     await page.eval(() => [...document.querySelectorAll("#stack .stack-size")].map((s) => s.textContent)),
     ["+1 −1", "+2 −0"],

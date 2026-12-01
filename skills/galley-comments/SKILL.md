@@ -1,6 +1,6 @@
 ---
 name: galley-comments
-description: Hand a stack of branches to a human for review in galley (start the viewer, give them its link), read and answer the comments they leave on a branch's diff or description, and keep each branch's PR description in a linked Markdown file, using the `galley`, `galley comments` and `galley describe` CLIs. Use when a stack is ready for review, when asked to address, answer, or work through review comments or feedback on a branch, PR or stack reviewed locally, when authoring a stack the human reviews in galley, when the user mentions galley or diffview (its old name), or says "check my comments on <branch>".
+description: Hand a stack of branches to a human for review in galley (start the viewer, give them its link), read and answer the comments they leave on a branch's diff or description, keep each branch's PR description in a linked Markdown file, and read and answer comments they leave on Markdown docs in galley's docs view, using the `galley`, `galley comments`, `galley describe` and `galley docs comments` CLIs. Use when a stack is ready for review, when asked to address, answer, or work through review comments or feedback on a branch, PR, stack or doc reviewed locally, when authoring a stack the human reviews in galley, when the user mentions galley, diffview or mdview (galley's old names), or says "check my comments on <branch or doc>".
 ---
 
 # galley comments
@@ -178,3 +178,36 @@ description under "..."` or `the whole stack`.
   waits on you; with the `--after` it printed, only threads with something
   newer wake it, so a thread you leave waiting on purpose does not. The
   human may batch comments, so one wake can bring several.
+
+## Docs
+
+The human also reads Markdown docs in galley's docs view and comments on
+selected text. A repo's viewer shows its docs at `/docs/`; `galley docs
+<file-or-folder>` prints the link (or starts a docs-only viewer outside a
+repo). Their comments share the store with the diffs', and you answer them
+with `galley docs comments`, whose verbs work like the ones above but take
+docs and folders instead of a stack. Edit the doc itself with your usual
+file tools.
+
+1. `galley docs comments list <doc-or-folder> --waiting-on agent --full`
+   prints every thread waiting on you, in full: where it sits, the source
+   of its block, and every message. A folder covers every doc with comments
+   under it; pass several docs or folders at once rather than looping.
+2. Edit the doc to address each thread, or decide not to and say why.
+3. Answer each one: `galley docs comments reply <id> -m "..."` to explain or
+   ask, `galley docs comments suggest-resolve <id> -m "<what changed>"` when
+   it is done.
+4. Run `galley docs comments list <doc-or-folder>` again and check each
+   thread's state.
+
+Where a doc thread sits: `line 12` is on the text as it reads now; `from
+v3, block unchanged` was made on an earlier version whose block still reads
+the same; `outdated: made on v3, block changed since` means its text
+changed, and `show` prints the old block and what it now reads.
+
+`galley docs comments add <doc> --line <n> -m "..."` asks the human about a
+block (`--quote <text>` picks the one block containing it).
+`galley docs comments wait <doc-or-folder>...` returns the moment anything
+there waits on you, printing those threads (exit 0), or exits 3 at its
+timeout. It has no cursor, so answer every thread waiting on you before you
+wait again. `mdview comments` is the same command under its old name.
