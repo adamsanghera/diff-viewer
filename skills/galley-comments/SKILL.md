@@ -26,12 +26,20 @@ When a stack is ready for the human to review:
    shows in galley.
 2. Write and link each branch's description file, and the stack's (see
    Descriptions below).
-3. From the repo, with the stack's top branch checked out, run
+3. Leave a comment on the diff for each thing the human should look at:
+   a decision they should make, a risky or surprising line, a manual step
+   the change needs, or a place you departed from the plan.
+   `galley comments add --branch <b> --file <path> --line <n>[-<m>] -m "..."`
+   anchors it to those lines (`--file` alone for a whole file,
+   `--whole-branch` for the branch). Put each item on the lines it is
+   about rather than only listing it in chat, and say why, not what. Your
+   chat summary can then point at the threads.
+4. From the repo, with the stack's top branch checked out, run
    `galley review --no-wait`. It warns about uncommitted changes, lists
    anything still missing a description, starts a viewer for this checkout
    (or reuses the one running), and prints a link to the stack's Overview.
-4. Give the human the link as soon as it prints.
-5. Park `galley comments wait` so this session stays free and wakes with
+5. Give the human the link as soon as it prints.
+6. Park `galley comments wait` so this session stays free and wakes with
    the comments in full (4h by default), plus a last line
    `Next: galley comments wait --after <n>`.
    - Cursor: run that command in a background shell. (`galley review`
@@ -53,7 +61,7 @@ When a stack is ready for the human to review:
        options: { timeoutMs: 14520000 },
      })
      ```
-6. Work through the comments (the loop below), then park the next wait the
+7. Work through the comments (the loop below), then park the next wait the
    same way: `galley comments wait --after <n>`, with the `--after` it
    printed last.
 
@@ -167,10 +175,6 @@ description under "..."` or `the whole stack`.
   and Pi's wins when both are set. Set `GALLEY_AUTHOR=<name>` for a
   friendlier name, or `GALLEY_SESSION` to choose the id.
 - Every verb takes `--json` for structured output.
-- After a large change, leave notes on your own diff for the human to read
-  in review: `galley comments add --file <path> --line <n>[-<m>] -m "..."`,
-  `--file <path>` alone for a whole file, or `--whole-branch`. Say why, not
-  what: the diff already shows what.
 - `galley comments wait` (which `review` runs) returns the moment
   anything in scope waits on you, printing those threads in full and a
   last line `Next: galley comments wait --after <n>` (exit 0), or exits 3
