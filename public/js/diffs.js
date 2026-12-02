@@ -333,6 +333,32 @@ function tooLargeNotice({ tooLarge, entry }) {
   </div>`;
 }
 
+// Keep in step with IMAGE_TYPES in lib/server.mjs, which serves these from /api/image.
+const IMAGE_EXTENSIONS = /\.(png|jpe?g|gif|webp|avif)$/i;
+
+/**
+ * A changed image, before and after, in place of a diff: each side at the
+ * commit the diff reads it from, with its size once it loads. An added image
+ * has only the after side, and a deleted one only the before.
+ */
+function imagePreview(file, { base, head }) {
+  const side = (label, rev, name) =>
+    `<figure class="image-side"><figcaption>${label} <span class="faint" data-size></span></figcaption><div class="image-frame"><img alt="${escapeHtml(`${name}, ${label.toLowerCase()}`)}" src="/api/image?${escapeHtml(new URLSearchParams({ rev, path: name }).toString())}"></div></figure>`;
+  const sides = [
+    file.status !== "added" && side("Before", base, file.oldPath ?? file.path),
+    file.status !== "deleted" && side("After", head, file.path),
+  ].filter(Boolean);
+  const box = document.createElement("div");
+  box.className = "file-placeholder image-diff";
+  box.innerHTML = `<strong>${escapeHtml(file.path)}</strong> <span class="faint">${file.status} image</span><div class="image-sides">${sides.join("")}</div>`;
+  for (const img of box.querySelectorAll("img")) {
+    const size = img.closest("figure").querySelector("[data-size]");
+    img.addEventListener("load", () => (size.textContent = `${img.naturalWidth} × ${img.naturalHeight}`));
+    img.addEventListener("error", () => (size.textContent = "could not load"));
+  }
+  return box;
+}
+
 function renderFileViews(generation) {
   cleanUpViews();
   const container = $("#diffs");
@@ -348,6 +374,10 @@ function renderFileViews(generation) {
     section.dataset.path = file.path;
     container.append(section);
     const fileDiff = parsed.get(file.path);
+    if (file.binary && IMAGE_EXTENSIONS.test(file.path)) {
+      section.append(imagePreview(file, entry));
+      return;
+    }
     if (file.binary || !fileDiff) {
       section.innerHTML = `<div class="file-placeholder"><strong>${escapeHtml(file.path)}</strong> <span class="faint">${file.binary ? "binary file" : "no textual changes"}</span></div>`;
       return;

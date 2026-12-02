@@ -315,6 +315,12 @@ h1 .badge-merged { vertical-align: middle; font-size: var(--text-sm); }
 .file-diff { margin-bottom: 16px; scroll-margin-top: calc(var(--chrome) + 12px); }
 .file-diff > diffs-container { display: block; border: var(--hairline) solid var(--border-strong); border-radius: var(--radius-sm); overflow: clip; background: var(--bg); }
 .file-placeholder { padding: 10px 14px; border: var(--hairline) solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg); font-size: var(--text-md); }
+.image-sides { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 10px; }
+.image-side { flex: 1 1 280px; min-width: 0; margin: 0; }
+.image-side figcaption { margin-bottom: 6px; color: var(--text-soft); font-size: var(--text-sm); }
+/* The checkerboard shows where an image is transparent. */
+.image-frame { display: grid; place-items: center; padding: 8px; border: var(--hairline) solid var(--border); border-radius: var(--radius-xs); background: repeating-conic-gradient(var(--bg-control) 0 25%, transparent 0 50%) 0 0 / 16px 16px; }
+.image-frame img { display: block; max-width: 100%; max-height: 480px; object-fit: contain; }
 .open-editor { font-size: var(--text-sm); text-decoration: none; }
 .empty, .error { color: var(--text-soft); }
 /* In place of a diff that is too large to show, or failed. */

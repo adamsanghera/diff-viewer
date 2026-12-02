@@ -100,6 +100,8 @@ Checking a file's **Viewed** box collapses it, once; the chevron before its name
 
 The bars between a file's hunks expand the unmodified lines around them. A changed file's two versions load with the diff, so highlighting reads each side as a whole file, and a bar only uncovers lines already loaded. A file that starts collapsed loads when you open it. A comment can sit on those lines as well as on the diff's own: it follows the line's text, and the line is expanded again when you come back to the page. An agent reading the thread sees the lines either way.
 
+A changed PNG, JPEG, GIF, WebP or AVIF image shows before and after, with each side's size, in place of its diff. An added image shows only after, and a deleted one only before. Other binary files show as a line naming them.
+
 Comments live in `~/.galley/peanut.sqlite3` (set `GALLEY_HOME` to move it), one store for diffs and docs alike, kept by [peanut](../peanut). The stores diffview and mdview kept before, `~/.diffview` and `~/.mdview`, are no longer read. They are keyed by each repo's git common dir and branch name, so every worktree of a repo shares them. Deleting is permanent and only in the page. [`skills/galley-comments/SKILL.md`](skills/galley-comments/SKILL.md) teaches an agent this loop. Copy it into the skills folder that agent loads. Pi reads `~/.pi/agent/skills` and a project's `.pi/skills`.
 
 ## Safety

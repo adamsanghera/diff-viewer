@@ -24,7 +24,7 @@ const servers = [];
 after(() => Promise.all(servers.map(({ server }) => new Promise((resolve) => server.close(resolve)))));
 
 async function serve(repo) {
-  const started = await startServer({ dir: repo.dir, port: 4900 });
+  const started = await startServer({ dir: repo.dir, port: 0 });
   servers.push(started);
   const get = async (path, headers = {}) => {
     const res = await fetch(`${started.url.replace(/\/$/, "")}${path}`, { headers });
@@ -115,6 +115,28 @@ test("a file's text at a commit, named only by its full hash", async () => {
   assert.equal((await file(head, "missing.txt")).status, 404);
 });
 
+test("an image's bytes at a commit, for raster types only", async () => {
+  const repo = stackRepo();
+  const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0xff]);
+  repo.write("logo.png", png);
+  repo.write("logo.svg", "<svg><script>alert(1)</script></svg>");
+  const head = repo.commit("images");
+  const { url } = await serve(repo);
+  const image = async (path, rev = head) => {
+    const res = await fetch(`${url}api/image?${new URLSearchParams({ rev, path })}`);
+    return { status: res.status, headers: res.headers, bytes: Buffer.from(await res.arrayBuffer()) };
+  };
+  const res = await image("logo.png");
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("content-type"), "image/png");
+  assert.equal(res.headers.get("x-content-type-options"), "nosniff");
+  assert.deepEqual(res.bytes, png, "the bytes come through unchanged");
+  assert.equal((await image("logo.svg")).status, 415, "an SVG is refused, since it could run script");
+  assert.equal((await image("a.txt")).status, 415);
+  assert.equal((await image("logo.png", "b")).status, 400, "a branch name is refused");
+  assert.equal((await image("gone.png")).status, 404);
+});
+
 test("the checked-out branch shows only commits: edits on disk, staged or not, and untracked files never show", async () => {
   const repo = stackRepo();
   const { get } = await serve(repo);
@@ -166,7 +188,7 @@ async function serveWithStore(repo) {
 async function serveWithStoreAndHandle(repo) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "galley-writes-"));
   const store = await openStore(home);
-  const started = { ...(await startServer({ dir: repo.dir, port: 4900, store })), store };
+  const started = { ...(await startServer({ dir: repo.dir, port: 0, store })), store };
   servers.push(started);
   const origin = started.url.replace(/\/$/, "");
   const post = async (route, body, headers = { origin, "content-type": "application/json" }) => {
@@ -273,7 +295,7 @@ test("an edit to a description file outside the repo reaches the page's live-rel
 test("the doorbell rings when another process writes to the store", async () => {
   const repo = stackRepo();
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "galley-doorbell-"));
-  const started = await startServer({ dir: repo.dir, port: 4900, store: await openStore(home) });
+  const started = await startServer({ dir: repo.dir, port: 0, store: await openStore(home) });
   servers.push(started);
   const rang = new Promise((resolve, reject) => {
     http.get({ host: "127.0.0.1", port: started.port, path: "/api/store-events" }, (res) => {
@@ -395,7 +417,7 @@ test("the repo's Markdown docs are served under /docs/, with their comments in t
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "galley-docs-"));
   const store = await openStore(home);
   const docsStore = await openDocsStore(home);
-  const started = await startServer({ dir: repo.dir, port: 4900, store, docsStore });
+  const started = await startServer({ dir: repo.dir, port: 0, store, docsStore });
   servers.push(started);
   const origin = started.url.replace(/\/$/, "");
   const json = async (route) => (await fetch(`${origin}${route}`)).json();

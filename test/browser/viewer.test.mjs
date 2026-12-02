@@ -1,8 +1,9 @@
 import { test, after } from "node:test";
+import zlib from "node:zlib";
 import assert from "node:assert/strict";
 import { startServer } from "../../lib/server.mjs";
 import { ensureVendorBundle } from "../../lib/vendor.mjs";
-import { chromeMissing, sharedChrome } from "../helpers/browser.mjs";
+import { chromeMissing, sharedChrome, until } from "../helpers/browser.mjs";
 import { makeRepo } from "../helpers/repo.mjs";
 
 const chrome = sharedChrome();
@@ -104,6 +105,51 @@ test("moving to another branch marks the page loading, naming the branch at once
   await page.waitFor(() => !document.documentElement.classList.contains("loading"), { what: "the load to finish" });
   assert.equal(await page.eval(() => document.querySelector(".file-diff > *").shadowRoot.textContent.includes("const b = 2;")), true, "and feat/a's diff is what shows");
   assert.equal(await page.eval(() => document.documentElement.scrollWidth <= innerWidth), true, "the loading bar never widens the page");
+});
+
+/** A solid grey PNG of `width` × `height`: 8-bit greyscale, one filter byte per row. */
+function png(width, height) {
+  const chunk = (type, data) => {
+    const body = Buffer.concat([Buffer.from(type), data]);
+    const length = Buffer.alloc(4);
+    length.writeUInt32BE(data.length);
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(zlib.crc32(body));
+    return Buffer.concat([length, body, crc]);
+  };
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header[8] = 8; // bit depth; colour type 0 (grey), and the rest, stay 0
+  const rows = Buffer.alloc((width + 1) * height, 0x80);
+  for (let y = 0; y < height; y++) rows[y * (width + 1)] = 0;
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk("IHDR", header), chunk("IDAT", zlib.deflateSync(rows)), chunk("IEND", Buffer.alloc(0))]);
+}
+
+test("a changed image shows before and after, an added one only after, in place of a binary diff", options, async () => {
+  const repo = makeRepo();
+  repo.git("checkout", "-q", "-b", "feat/a");
+  repo.commit("a", { "logo.png": png(4, 3), "data.bin": Buffer.from([0, 1, 2]) });
+  repo.git("checkout", "-q", "-b", "feat/b");
+  repo.commit("b", { "logo.png": png(8, 6), "icon.png": png(2, 2) });
+  await ensureVendorBundle();
+  const started = await startServer({ dir: repo.dir, port: 0 });
+  servers.push(started);
+  const page = await (await chrome()).open(`${started.url}view?branch=feat/b`);
+  const sides = (name) =>
+    page.eval((name) => {
+      const section = document.querySelector(`.file-diff[data-path="${name}"]`);
+      const figures = [...(section?.querySelectorAll(".image-side") ?? [])];
+      const loaded = figures.length > 0 && figures.every((f) => f.querySelector("[data-size]").textContent);
+      return loaded ? figures.map((f) => f.querySelector("figcaption").innerText.trim()) : null;
+    }, name);
+  assert.deepEqual(await until(() => sides("logo.png"), { what: "the modified image's sizes" }), ["Before 4 × 3", "After 8 × 6"]);
+  assert.deepEqual(await until(() => sides("icon.png"), { what: "the added image's size" }), ["After 2 × 2"]);
+
+  await page.eval(() => document.querySelector('.stack-row[data-branch="feat/a"]').click());
+  await page.waitFor(() => document.querySelector('.file-diff[data-path="data.bin"]'), { what: "feat/a's files" });
+  assert.match(await page.eval(() => document.querySelector('.file-diff[data-path="data.bin"]').innerText), /binary file/, "a binary that is not an image stays a line");
+  assert.deepEqual(page.errors, []);
 });
 
 test("a diff too large to show says how large, where its base came from, and what to do, in place of the diff", options, async () => {
