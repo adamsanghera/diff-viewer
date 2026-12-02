@@ -8,6 +8,8 @@ A local viewer for stacked branches. Point it at a repo, and it opens a browser 
 - live reload: commit, rebase, or edit a description, and the page follows
 - comments on lines, files or whole branches that coding agents read and answer from a terminal
 
+![A four-branch stack in galley, light on the left and dark on the right: the stack and file list beside a branch's diff, with review threads in the margin and an agent's reply waiting on you](.github/screenshot.png)
+
 ## Setup
 
 ```bash
