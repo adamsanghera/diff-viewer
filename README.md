@@ -1,14 +1,29 @@
 # galley
 
-A local review tool for stacked branches and the coding agents that write them. You read each branch's diff in a browser tab and leave comments on lines, and the agent reads and answers them from its terminal.
+A local review tool for the work coding agents hand you: stacked branches and Markdown docs. You read either in a browser tab and comment on lines or passages, and the agent reads and answers from its terminal.
+
+## Stacks
 
 ![A four-branch stack in galley, light on the left and dark on the right: the stack and file list beside a branch's diff, with review threads in the margin and an agent's reply waiting on you](.github/screenshot.png)
 
 - **The whole stack, from any tool.** Graphite (`gt`), Origin (`origin stack`), GitHub's `gh stack`, or plain git branches, from trunk to the top.
 - **Each branch's own diff**, the same one its PR shows, split or unified, highlighted by Pierre's [`@pierre/diffs`](https://diffs.com). Only what is committed shows, so you review exactly what the branch holds.
-- **Comments agents answer.** Threads on lines, files or whole branches, tinted by whose turn it is, that follow their code through rebases.
-- **Docs too.** `galley docs` reads Markdown the same way, with the same comments.
-- **Live.** Commit, rebase, or edit a description, and the page follows.
+- **Descriptions beside the code.** Each branch, and the stack, can carry a Markdown description that becomes its PR.
+
+## Docs
+
+![galley's docs view on a folder of notes, light on the left and dark on the right: the file list with badges counting open threads, a spec with highlighted passages, and their threads in the margin](.github/docs-screenshot.png)
+
+- **A reader for a folder of Markdown**, rendered the way GitHub does, with Notion-style toggle lists and an outline that follows your scroll.
+- **A file list that says where you're needed.** Each doc carries a badge for threads waiting on you and one for threads waiting on an agent.
+- **Comments on any passage.** Select text and comment, and the thread follows its paragraph through edits.
+
+## Both
+
+- **Comments agents answer.** Threads tinted by whose turn it is, that agents list, answer and wait on from a terminal, and that follow their text through rebases and edits.
+- **Batches.** Hold comments back and send them at once, so an agent wakes once.
+- **Live.** Commit, rebase, or save a doc, and the page follows.
+- **One store.** A repo's viewer serves its stack and its docs, and comments on both live together.
 
 ## Install
 
@@ -22,19 +37,21 @@ The first start bundles Pierre's renderer into `public/vendor/`, in under a seco
 
 ## Quick start
 
-In a repo with a stack checked out:
+In a repo with a stack checked out, or anywhere with Markdown:
 
 ```bash
-galley
+galley                   # the checked-out branch's stack
+galley docs notes.md     # a doc, with its folder in the sidebar
 ```
 
-A tab opens on the checked-out branch's stack. Click a line number to comment on it. Press ⌘Enter to send.
+A tab opens. Click a line number in a diff, or select text in a doc, and comment. Press ⌘Enter to send.
 
-To have an agent hand you its stack and wait on your comments, give it the [`galley-comments` skill](skills/galley-comments/SKILL.md), or have it run:
+To have an agent hand you its work and wait on your comments, give it the [`galley-comments` skill](skills/galley-comments/SKILL.md), or have it run:
 
 ```bash
 galley review --no-wait     # lists missing descriptions, starts or reuses a viewer, prints the stack's link
 galley comments wait        # returns when you leave comments; the agent answers, then waits again
+galley docs comments wait docs/   # the same for docs under a folder
 ```
 
 ## Reviewing a stack
@@ -65,9 +82,42 @@ galley --port 5000 --no-open     # first port to try, and no browser tab
 
 **Images.** A changed PNG, JPEG, GIF, WebP or AVIF shows before and after, with each side's size, in place of its diff. An added image shows only after, and a deleted one only before. Other binary files show as a line naming them.
 
+## Reading docs
+
+```bash
+galley docs notes.md                   # opens notes.md; the sidebar lists its folder
+galley docs docs/                      # opens docs/README.md, index.md, or the first file
+galley docs --root docs docs/a/b.md    # serves all of docs/, starting at a/b.md
+galley docs --port 5000 --no-open      # first port to try, and no browser tab
+```
+
+| Key | Does |
+|---|---|
+| `/` | filter files (Enter opens the first match, Esc clears) |
+| `f` | show or hide the file list |
+| ⌘⇧M | comment on the selected text |
+
+**Rendering.** GitHub-flavored Markdown: tables, task lists, footnotes and syntax-highlighted code. Relative links between docs open in the viewer, with images served alongside. The sidebar and links reach only files under the root; a link that climbs above it shows dotted.
+
+**Toggles.** A bullet that starts with `> ` folds away the rest of its item until you open it, nested bullets and toggles included. On GitHub it reads as a quote with its text under it, and a raw `<details>` block works the same way.
+
+```markdown
+- > Why MySQL
+  Vitess shards it, and the team already runs it.
+  - a nested bullet, hidden too
+```
+
+**The file list** badges each doc with its unresolved threads: a solid blue pill counts those waiting on you, and an outlined one those waiting on an agent. A closed folder sums the docs inside it, and the badges update as comments arrive.
+
+**The header** shows word count, reading time and when the file last changed. Its buttons copy the file's Markdown, open it in Cursor, and switch the theme. Clicking the file path copies its absolute path.
+
+**In a repo.** A repo's viewer serves its docs too, at `/docs/`. The **Docs** link beside the branch opens them, and the docs' **Stack** link comes back. When that viewer runs, `galley docs` on a file inside the repo prints its link instead of starting another server. Anywhere else, `galley docs` starts a docs-only one.
+
+[`lib/docs/README.md`](lib/docs/README.md) is the docs view's full guide: how comments anchor to blocks, versions, and its safety model.
+
 ## Comments and agents
 
-Click a line number to comment on that line, or shift-click or drag for a range. A file header's **Comment** comments on the whole file, and **Comment on the whole branch** sits under the branch's description. Threads float in the margin beside their lines, tinted by whose turn it is.
+In a diff, click a line number to comment on that line, or shift-click or drag for a range. A file header's **Comment** comments on the whole file, and **Comment on the whole branch** sits under the branch's description. In a doc or a description, select text and click **Comment**. Threads float in the margin beside their text, tinted by whose turn it is.
 
 In a comment or reply box, Enter starts a new line, and ⌘Enter (Ctrl+Enter elsewhere) submits. The button under the box says what submitting does:
 
@@ -89,9 +139,17 @@ galley comments apply --from actions.json          # [{"reply": 12, "message": "
 galley comments wait --after 41                    # returns the moment anything newer than message 41 waits on the agent
 ```
 
-An agent hands you a stack by printing the link first, then parking the wait where its host can wake it: a background shell in Cursor, a [pi-subagents](https://github.com/nicobailon/pi-subagents) child in Pi. [`skills/galley-comments/SKILL.md`](skills/galley-comments/SKILL.md) teaches an agent this loop. Copy it into the skills folder that agent loads. Pi reads `~/.pi/agent/skills` and a project's `.pi/skills`.
+On docs, the same verbs take a doc or a folder:
 
-**Comments follow code.** A comment follows its lines' text, not their numbers, so a rebase that moves them keeps it in place. It can sit on unmodified lines as well as changed ones, and those lines are expanded again when you come back. An agent reading the thread sees the lines either way. When the lines themselves change, as when an agent edits them, the thread goes outdated. It leaves the margin for the list (**List** at the top of the margin), says what the lines now read, and links to the version it was made on. The version chip (`v3`) lists every version of a branch's diff that comments were made on.
+```bash
+galley docs comments list docs/ --waiting-on agent --full
+galley docs comments reply 12 -m "Moved it under Rollout."
+galley docs comments wait docs/
+```
+
+An agent hands you its work by printing the link first, then parking the wait where its host can wake it: a background shell in Cursor, a [pi-subagents](https://github.com/nicobailon/pi-subagents) child in Pi. [`skills/galley-comments/SKILL.md`](skills/galley-comments/SKILL.md) teaches an agent this loop. Copy it into the skills folder that agent loads. Pi reads `~/.pi/agent/skills` and a project's `.pi/skills`.
+
+**Comments follow their text.** In a diff, a comment follows its lines' text, not their numbers, so a rebase that moves them keeps it in place. It can sit on unmodified lines as well as changed ones, and those lines are expanded again when you come back. An agent reading the thread sees the lines either way. When the lines themselves change, as when an agent edits them, the thread goes outdated. It leaves the margin for the list (**List** at the top of the margin), says what the lines now read, and links to the version it was made on. The version chip (`v3`) lists every version of a branch's diff that comments were made on. In a doc, a comment follows its paragraph, heading, list item, code block or table row while that block keeps the same text, and goes outdated the same way when it changes.
 
 ## Descriptions
 
@@ -108,20 +166,6 @@ gh pr create --title "$(galley describe --print-title)" --body "$(galley describ
 Keep description files outside the worktree or in a gitignored folder. An untracked file in the worktree is one `git add -A` away from being committed into the branch, and `describe` warns when you link one.
 
 The stack can carry one too, linked with `galley describe --stack <file>` from any of its branches: what the stack is for and how its branches fit. The sidebar's **Overview** row shows it above every branch's title, first paragraph and size, and it takes comments like a branch's description. It belongs to the branches it was linked for, so it stays with the stack as branches are added on top or merge from the bottom. No stacking tool has a place for it in a PR, so `--print` hands it to whatever does.
-
-## Docs
-
-`galley docs` opens a Markdown file or folder in a reader with GitHub-style rendering, toggle lists, a file sidebar and an outline. It takes comments the way branches do, and the file list badges each doc by whose turn its open threads are.
-
-![galley's docs view on a folder of notes, light on the left and dark on the right: the file list with badges counting open threads, a spec with highlighted passages, and their threads in the margin](.github/docs-screenshot.png)
-
-```bash
-galley docs notes.md                   # opens notes.md; the sidebar lists its folder
-galley docs docs/                      # opens docs/README.md, index.md, or the first file
-galley docs comments list --waiting-on agent --full
-```
-
-A repo's viewer serves its docs too, at `/docs/`. The **Docs** link beside the branch opens them, and the docs' **Stack** link comes back. When that viewer runs, `galley docs` on a file inside the repo prints its link instead of starting another server. Anywhere else, `galley docs` starts a docs-only one. [`lib/docs/README.md`](lib/docs/README.md) is the docs view's full guide.
 
 ## How it works
 
@@ -143,7 +187,7 @@ Generated files are the ones `.gitattributes` marks `linguist-generated` or `lin
 
 ### Where comments live
 
-Comments live in `~/.galley/peanut.sqlite3` (set `GALLEY_HOME` to move it), one store for diffs and docs alike, kept by [peanut](../peanut). They are keyed by each repo's git common dir and branch name, so every worktree of a repo shares them. The stores diffview and mdview kept before, `~/.diffview` and `~/.mdview`, are no longer read.
+Comments live in `~/.galley/peanut.sqlite3` (set `GALLEY_HOME` to move it), one store for diffs and docs alike, kept by [peanut](../peanut). A diff's comments are keyed by each repo's git common dir and branch name, so every worktree of a repo shares them. A doc's are keyed by its real path, so renaming or moving a doc loses them. The stores diffview and mdview kept before, `~/.diffview` and `~/.mdview`, are no longer read.
 
 ### Old names
 
