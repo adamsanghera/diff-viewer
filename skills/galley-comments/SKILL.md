@@ -115,13 +115,22 @@ and `describe` warns when you link one. The PR title goes in front matter:
 ---
 title: Share compute() between the two callers
 ---
-## Why
+## Background
 ...
-## How
+## The problem
+...
+## What changes
 ...
 ## Testing
 ...
+## How to reason about the safety of merging this change
+...
 ```
+
+Write it for a reader with almost no context: explain the code the branch
+touches before the change, show old and new code, and use real output or
+numbers. If a PR description template is installed (the `stacked-prs` skill
+has one), follow it; the skeleton above is its short form.
 
 When you author a branch, write its file and link it once:
 
