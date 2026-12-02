@@ -7,6 +7,7 @@ import { cleanUpViews } from "./diffs.js";
 import { shownSize } from "./filters.js";
 import { mergeBadge } from "./sidebar.js";
 import { escapeHtml } from "./lib/format.js";
+import { NONE, unresolvedBadges } from "../shared/lib/unresolved.js";
 import { stackRows } from "./lib/tree.js";
 import { $, state } from "./state.js";
 
@@ -33,9 +34,8 @@ export function renderOverview() {
   const byId = new Map(branches.map((b) => [b.id, b]));
   const rows = stackRows(state.stack.entries).map(({ entry: e }) => {
     const b = byId.get(e.id);
-    const counts = state.stack.comments?.[e.id];
     const pr = e.pr ? `<span class="badge">#${e.pr.number}</span>` : "";
-    const comments = counts?.unresolved ? `<span class="badge badge-comments${counts.yourTurn ? " badge-turn" : ""}">${counts.unresolved}</span>` : "";
+    const comments = unresolvedBadges(state.stack.comments?.[e.id] ?? NONE);
     return `<li class="overview-branch">
       <div class="overview-branch-head">
         <a href="?${new URLSearchParams({ branch: e.id, stack: state.stackOf })}" data-branch="${escapeHtml(e.id)}">${escapeHtml(b.title ?? e.id)}</a>

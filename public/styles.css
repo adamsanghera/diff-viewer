@@ -507,8 +507,6 @@ h1 .badge-merged { vertical-align: middle; font-size: var(--text-sm); }
 .viewed-mark { color: var(--success); font-size: var(--text-xs); }
 .viewed-mark.changed { color: var(--warning); }
 .file-viewed .file-name { color: var(--text-faint); }
-.badge-comments { color: var(--state-open); }
-.badge-turn { color: var(--state-turn); }
 
 /* The branch's description: Markdown the agent writes, above the diff */
 

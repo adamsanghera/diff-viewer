@@ -178,6 +178,19 @@ test("pending comments stay out of agent views until the batch is sent", async (
   assert.deepEqual(store.waitingOnAgent({ repo: REPO }), [id]);
 });
 
+test("countsByEntry counts each entry's unresolved threads by whose turn, leaving out drafts", async () => {
+  const store = await freshStore();
+  const asked = comment(store);
+  comment(store, V1, { startLine: 4, endLine: 4 });
+  comment(store, V1, { pending: true });
+  store.reply(asked, "To keep it inline.", AGENT);
+  assert.deepEqual(store.countsByEntry(REPO), { [ENTRY]: { human: 1, agent: 1 } });
+  store.setStatus(asked, "resolved", HUMAN);
+  assert.deepEqual(store.countsByEntry(REPO), { [ENTRY]: { human: 0, agent: 1 } });
+  comment(store, V1, { entry: "feat/b", author: AGENT });
+  assert.deepEqual(store.countsByEntry(REPO)["feat/b"], { human: 1, agent: 0 }, "an agent's own comment waits on the human");
+});
+
 test("waitingOnAgent stays inside its repo and entries", async () => {
   const store = await freshStore();
   const id = comment(store);

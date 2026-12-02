@@ -34,13 +34,6 @@ function sharedPrefix(names) {
   return prefix;
 }
 
-function commentBadge(counts) {
-  if (!counts?.unresolved) return "";
-  const turn = counts.yourTurn ? " badge-turn" : "";
-  const title = counts.yourTurn ? `${counts.unresolved} unresolved, ${counts.yourTurn} waiting on you` : `${counts.unresolved} unresolved`;
-  return `<span class="badge badge-comments${turn}" title="${title}">${counts.unresolved}</span>`;
-}
-
 /** Whether the stack has an overview row: a stack of several branches, or one with a stack description. */
 export function hasOverview() {
   return state.stack.entries.length > 1 || Boolean(state.stack.stackEntry);
@@ -50,7 +43,7 @@ function overviewRow() {
   const active = state.overview ? " active" : "";
   const href = `?${new URLSearchParams({ stack: state.stackOf, overview: "" })}`;
   return `<li><a class="stack-row overview-row${active}" href="${href}" data-overview title="The stack's description and every branch in it">
-    <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4h10M3 8h10M3 12h6"/></svg><span class="name">Overview</span>${commentBadge(state.stack.comments?.[state.stack.stackEntry])}</a></li>`;
+    <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4h10M3 8h10M3 12h6"/></svg><span class="name">Overview</span>${unresolvedBadges(state.stack.comments?.[state.stack.stackEntry] ?? NONE, " on the stack")}</a></li>`;
 }
 
 /**
@@ -98,7 +91,7 @@ export function renderStack() {
   const rows = stackRows(entries).map(({ entry, depth }, index) => {
     const badges = [
       mergeBadge(entry.id),
-      commentBadge(state.stack.comments?.[entry.id]),
+      unresolvedBadges(state.stack.comments?.[entry.id] ?? NONE),
       entry.id === checkedOut ? '<span class="badge badge-head" title="Checked out">HEAD</span>' : "",
       entry.needsRestack ? `<span class="badge badge-warn" title="Its base is no longer ${escapeHtml(entry.parent)}'s tip">restack</span>` : "",
       entry.pr ? `<span class="badge">#${entry.pr.number}</span>` : "",

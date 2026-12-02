@@ -122,7 +122,7 @@ test("clicking a line number and pressing Enter leaves a comment beside the line
     return Math.abs(document.querySelector("#rail .thread").getBoundingClientRect().top - row.getBoundingClientRect().top);
   });
   assert.ok(offset < 4, `the card sits ${offset}px from its line`);
-  await page.waitFor(() => document.querySelector('.stack-row[data-branch="feat/b"] .badge-comments')?.textContent === "1", { what: "the stack's comment badge" });
+  await page.waitFor(() => document.querySelector('.stack-row[data-branch="feat/b"] .unresolved[data-waiting-on="agent"]')?.textContent === "1", { what: "the stack's comment badge" });
   assert.deepEqual(page.errors, []);
 });
 
@@ -278,6 +278,16 @@ test("the file list badges a file's threads by whose turn they are, and a folded
 
   await page.eval(() => document.querySelector('#rail .thread-head [data-action="resolved"]').click());
   await page.waitFor(() => !document.querySelector("#tree .unresolved"), { what: "the resolved thread's badge to clear" });
+});
+
+test("a thread on a file the branch then renames still badges the file", options, async () => {
+  const { page, repo } = await openViewer();
+  await commentOnLine11(page);
+  await page.waitFor(() => document.querySelector("#live").dataset.state === "on");
+  const content = fs.readFileSync(path.join(repo.dir, "src/app.js"), "utf8");
+  repo.commit("rename", { "src/app.js": null, "src/main.js": content });
+  await page.waitFor(() => document.querySelector("#version")?.textContent === "v2", { timeout: 10000, what: "v2" });
+  await page.waitFor(() => document.querySelector("#tree .file .unresolved")?.parentElement.querySelector(".file-name").textContent === "main.js", { timeout: 10000, what: "main.js's badge" });
 });
 
 test("a closed card deletes in two clicks from its ⋯ menu, which a click elsewhere closes", options, async () => {
@@ -707,7 +717,7 @@ test("the overview shows the stack's description and its branches, and its text 
   await page.waitFor(() => document.querySelector("#rail .thread"), { what: "the card" });
   const [{ id }] = await page.eval(railCards);
   assert.deepEqual([agent.reviewOf(id).entry, agent.thread(id).thread.quote], ["stack:feat/a", "each review"]);
-  await page.waitFor(() => document.querySelector(".overview-row .badge-comments")?.textContent === "1", { what: "the overview row's comment badge" });
+  await page.waitFor(() => document.querySelector('.overview-row .unresolved[data-waiting-on="agent"]')?.textContent === "1", { what: "the overview row's comment badge" });
   agent.close();
 
   await page.eval(() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "[", bubbles: true })));
