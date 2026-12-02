@@ -4,6 +4,7 @@
 @import "base.css";
 @import "chrome.css";
 @import "layout.css";
+@import "../../shared/styles/unresolved.css";
 @import "sidebar.css";
 @import "toc.css";
 @import "doc.css";

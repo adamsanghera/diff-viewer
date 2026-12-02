@@ -258,6 +258,28 @@ test("an agent's reply shows up live, and one click on a closed card's Resolve c
   await page.waitFor(() => !document.documentElement.classList.contains("rail-docked"), { what: "a branch with no threads to show no margin" });
 });
 
+test("the file list badges a file's threads by whose turn they are, and a folded folder sums its files'", options, async () => {
+  const { page, home } = await openViewer();
+  const badges = () =>
+    page.eval(() => [...document.querySelectorAll("#tree .unresolved")].filter((b) => b.checkVisibility()).map((b) => `${b.parentElement.querySelector(".file-name, .name").textContent} ${b.dataset.waitingOn} ${b.textContent}`));
+  await commentOnLine11(page);
+  await page.waitFor(() => document.querySelector("#tree .unresolved"), { what: "a badge" });
+  assert.deepEqual(await badges(), ["app.js agent 1"]);
+
+  const [{ id }] = await page.eval(railCards);
+  const agentStore = await openStore(home);
+  agentStore.reply(id, "To reuse compute().", { name: "agent", kind: "agent" });
+  agentStore.close();
+  await page.waitFor(() => document.querySelector("#tree .unresolved")?.dataset.waitingOn === "human", { what: "app.js to turn to the human" });
+
+  await page.eval(() => document.querySelector('#tree .dir-label[data-dir="src"]').click());
+  assert.deepEqual(await badges(), ["src human 1"], "a folded folder sums its files'");
+  await page.eval(() => document.querySelector('#tree .dir-label[data-dir="src"]').click());
+
+  await page.eval(() => document.querySelector('#rail .thread-head [data-action="resolved"]').click());
+  await page.waitFor(() => !document.querySelector("#tree .unresolved"), { what: "the resolved thread's badge to clear" });
+});
+
 test("a closed card deletes in two clicks from its ⋯ menu, which a click elsewhere closes", options, async () => {
   const { page } = await openViewer();
   await commentOnLine11(page);

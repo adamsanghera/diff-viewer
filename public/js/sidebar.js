@@ -1,6 +1,7 @@
 /** The sidebar: the stack, the branch's files, and showing or hiding it. */
 import { viewedState } from "./comments.js";
 import { escapeHtml } from "./lib/format.js";
+import { addCounts, NONE, unresolvedBadges } from "../shared/lib/unresolved.js";
 import { holdReadingLine } from "./hold.js";
 import { counted, extensionOf, filters, HIDE_CHOICES, hiddenSummary, KIND_CHOICES, rendered, shownSize } from "./filters.js";
 import { buildTree, stackRows } from "./lib/tree.js";
@@ -168,6 +169,16 @@ export function toggleFilterMenu(open = $("#filter-menu").hidden) {
 const foldedDirs = new Set();
 const foldKey = (dir) => `${state.branch}\0${dir}`;
 
+/** Unresolved threads on each file of the branch shown, by whose turn: {human, agent} by path. Drafts count on neither side. */
+function unresolvedByPath() {
+  const counts = new Map();
+  for (const t of state.comments.threads) {
+    if (t.kind === "branch" || t.status === "resolved" || t.pending || !t.waitingOn) continue;
+    counts.set(t.path, addCounts(counts.get(t.path) ?? NONE, { human: Number(t.waitingOn === "human"), agent: Number(t.waitingOn === "agent") }));
+  }
+  return counts;
+}
+
 /** Folds or unfolds a folder in the file list. */
 export function toggleDir(dir) {
   const key = foldKey(dir);
@@ -189,19 +200,28 @@ export function renderTree() {
   const listed = all.filter(counted);
   const viewed = listed.filter((f) => viewedState(f) === "viewed").length;
   $("#files-meta").textContent = listed.length ? (state.comments.enabled ? `${viewed}/${listed.length} viewed` : `${listed.length}`) : "";
+  const unresolved = unresolvedByPath();
+  const unresolvedIn = (node) => {
+    let total = NONE;
+    for (const path of node.files) total = addCounts(total, unresolved.get(path) ?? NONE);
+    for (const child of node.dirs.values()) total = addCounts(total, unresolvedIn(child));
+    return total;
+  };
   const renderNode = (node, prefix = "") => {
     const items = [];
     for (const [name, child] of node.dirs) {
       const dir = prefix + name;
       // A search shows every match, folded or not.
       const folded = !query && foldedDirs.has(foldKey(dir));
-      items.push(`<li class="dir${folded ? " folded" : ""}"><button type="button" class="dir-label" data-dir="${escapeHtml(dir)}" aria-expanded="${!folded}">${CHEVRON}<span>${escapeHtml(name)}</span></button>${renderNode(child, `${dir}/`)}</li>`);
+      // An open folder shows its files' own pills, so only a folded one sums them.
+      const badges = folded ? unresolvedBadges(unresolvedIn(child), " inside") : "";
+      items.push(`<li class="dir${folded ? " folded" : ""}"><button type="button" class="dir-label" data-dir="${escapeHtml(dir)}" aria-expanded="${!folded}">${CHEVRON}<span class="name">${escapeHtml(name)}</span>${badges}</button>${renderNode(child, `${dir}/`)}</li>`);
     }
     for (const path of node.files) {
       const f = byPath.get(path);
       items.push(`<li><a class="file file-${viewedState(f)}" href="#file-${f.index}" data-index="${f.index}" title="${escapeHtml(path)}">
         <span class="status status-${f.status}">${STATUS_MARKS[f.status] ?? "M"}</span>
-        <span class="file-name">${escapeHtml(path.split("/").pop())}</span>${VIEWED_MARKS[viewedState(f)]}
+        <span class="file-name">${escapeHtml(path.split("/").pop())}</span>${VIEWED_MARKS[viewedState(f)]}${unresolvedBadges(unresolved.get(path) ?? NONE)}
         <span class="counts"><span class="add">+${f.additions}</span><span class="del">−${f.deletions}</span></span></a></li>`);
     }
     return `<ul>${items.join("")}</ul>`;

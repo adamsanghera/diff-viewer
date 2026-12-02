@@ -1,6 +1,7 @@
 /** The file list: its folders, the filter, and showing or hiding it. */
 import { $, getJson, root } from "./dom.js";
 import { escapeHtml } from "../../shared/lib/format.js";
+import { addCounts, NONE, unresolvedBadges } from "../../shared/lib/unresolved.js";
 import { encodePath } from "./lib/paths.js";
 import { buildTree } from "./lib/tree.js";
 import { state } from "./state.js";
@@ -26,28 +27,11 @@ export function showSidebar() {
   else if (root.classList.contains("no-sidebar")) toggleSidebar();
 }
 
-const NONE = { human: 0, agent: 0 };
-const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
-
-/** Pills counting unresolved threads waiting on you and on an agent, each left out at zero. `where` ends their titles. */
-function unresolvedBadges({ human, agent }, where = "") {
-  const pill = (side, n, title) => (n ? `<span class="unresolved" data-waiting-on="${side}" title="${escapeHtml(title + where)}">${n}</span>` : "");
-  return pill("human", human, `${plural(human, "thread")} waiting on you`) + pill("agent", agent, `${plural(agent, "thread")} waiting on an agent`);
-}
-
 /** Unresolved threads, by whose turn, in every doc inside `node` at any depth. */
 function unresolvedIn(node) {
-  const total = { ...NONE };
-  for (const file of node.files) {
-    const counts = state.unresolved[file] ?? NONE;
-    total.human += counts.human;
-    total.agent += counts.agent;
-  }
-  for (const child of node.dirs.values()) {
-    const counts = unresolvedIn(child);
-    total.human += counts.human;
-    total.agent += counts.agent;
-  }
+  let total = NONE;
+  for (const file of node.files) total = addCounts(total, state.unresolved[file] ?? NONE);
+  for (const child of node.dirs.values()) total = addCounts(total, unresolvedIn(child));
   return total;
 }
 

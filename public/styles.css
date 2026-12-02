@@ -3,6 +3,7 @@
  * the tokens both views share; this adds the diff rows' colors and the layout.
  */
 @import "shared/styles/tokens.css";
+@import "shared/styles/unresolved.css";
 
 :root {
   /* GitHub's diff colors: pale enough that syntax colors keep their contrast on them. */

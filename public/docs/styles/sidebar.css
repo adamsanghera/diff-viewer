@@ -65,19 +65,5 @@
 }
 .file:hover { background: var(--hover); }
 .file .name, .dir-label .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.unresolved {
-  flex: none;
-  min-width: 18px;
-  padding: 0 5px;
-  border: 1px solid transparent;
-  border-radius: 9px;
-  font: 600 var(--text-xs) / 16px var(--font);
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-}
-/* The pills sit together at the row's right edge. Threads waiting on you are filled, in the color cards use for your turn, and threads waiting on an agent stay quiet. */
-.name + .unresolved { margin-left: auto; }
-.unresolved[data-waiting-on="human"] { background: var(--state-turn); color: var(--on-state-turn); }
-.unresolved[data-waiting-on="agent"] { border-color: var(--border-strong); color: var(--text-soft); }
 .file.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 .tree-empty { padding: 8px 10px; color: var(--text-faint); font-size: var(--text-md); }
