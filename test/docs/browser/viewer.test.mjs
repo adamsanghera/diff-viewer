@@ -329,3 +329,20 @@ test("the outline gives up its column to the comment rail only when both do not 
   await page.waitFor(() => document.querySelector("#toc .toc-mark"), { what: "the tick" });
   assert.deepEqual(await layout(), { docked: true, outline: true, ticks: 1 }, "with the file list closed, both fit");
 });
+
+test("f toggles the file list, but not with ⌘ held or while typing", { skip: chromeMissing }, async (t) => {
+  const { page } = await setup(t);
+  const hidden = () => page.eval(() => document.documentElement.classList.contains("no-sidebar"));
+  const press = (init, target = "body") =>
+    page.eval((init, target) => document.querySelector(target).dispatchEvent(new KeyboardEvent("keydown", { key: "f", bubbles: true, cancelable: true, ...init })), init, target);
+  // An earlier test's choice can be remembered, so start from whichever it is.
+  const before = await hidden();
+  await press({});
+  assert.equal(await hidden(), !before, "f toggles it");
+  await press({ metaKey: true });
+  assert.equal(await hidden(), !before, "⌘F is the browser's find");
+  await press({});
+  assert.equal(await hidden(), before, "f toggles it back");
+  await press({}, "#filter");
+  assert.equal(await hidden(), before, "an f typed in the filter is just a letter");
+});

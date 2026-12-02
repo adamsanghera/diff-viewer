@@ -4,9 +4,9 @@ import { isSubmitKey, submitButton } from "../../../public/shared/lib/keys.js";
 
 const key = (mods = {}) => ({ key: "Enter", shiftKey: false, metaKey: false, ctrlKey: false, altKey: false, isComposing: false, ...mods });
 
-test("Enter is a new line; Shift+Enter and ⌘ or Ctrl+Enter submit", () => {
+test("Enter and Shift+Enter are new lines; ⌘ or Ctrl+Enter submits", () => {
   assert.equal(isSubmitKey(key()), false);
-  assert.equal(isSubmitKey(key({ shiftKey: true })), true);
+  assert.equal(isSubmitKey(key({ shiftKey: true })), false);
   assert.equal(isSubmitKey(key({ metaKey: true })), true);
   assert.equal(isSubmitKey(key({ ctrlKey: true })), true);
 });

@@ -54,8 +54,8 @@ async function clickLineNumber(page, line) {
 const SHIFT = 8;
 const COMMAND = 4;
 
-/** Types `text` into the focused box and presses a key: Shift+Enter, which submits, unless told otherwise. */
-async function typeAndPress(page, text, key = "Enter", modifiers = SHIFT) {
+/** Types `text` into the focused box and presses a key: ⌘Enter, which submits, unless told otherwise. */
+async function typeAndPress(page, text, key = "Enter", modifiers = COMMAND) {
   await page.send("Input.insertText", { text });
   // A key-down types its `text` unless the page prevents it, as a real Enter types a line break.
   await page.send("Input.dispatchKeyEvent", { type: "keyDown", key, code: key, windowsVirtualKeyCode: 13, modifiers, text: key === "Enter" ? "\r" : undefined });
@@ -298,13 +298,15 @@ test("with Add to batch chosen from the button's chevron, ⌘Enter only adds to 
   assert.equal(await page.eval(() => document.querySelector("#composer .split-menu").hidden), false, "the chevron opens the menu");
   await page.eval(() => document.querySelector('#composer [data-batch-choice="on"]').click());
   assert.equal(await page.eval(() => document.querySelector("#composer .split-menu").hidden), true, "a choice closes it");
-  assert.equal(await page.eval(() => document.querySelector("#composer-submit").textContent), "Add to batch", "the button says what Enter now does");
+  assert.equal(await page.eval(() => document.querySelector("#composer-submit").textContent), "Add to batch", "the button says what ⌘Enter now does");
   assert.equal(await page.eval(() => document.querySelector("#composer").hidden), false, "choosing submits nothing");
   assert.equal(await page.eval(() => localStorage.getItem("galley.batch")), "on", "the choice is kept");
   await page.eval(() => document.querySelector("#composer-text").focus());
   await typeAndPress(page, "Held back", "Enter", 0);
   assert.equal(await page.eval(() => document.querySelector("#composer").hidden), false, "Enter is a new line, not a submit");
-  assert.equal(await page.eval(() => document.querySelector("#composer-text").value), "Held back\n");
+  await typeAndPress(page, "and", "Enter", SHIFT);
+  assert.equal(await page.eval(() => document.querySelector("#composer").hidden), false, "Shift+Enter is a new line too");
+  assert.equal(await page.eval(() => document.querySelector("#composer-text").value), "Held back\nand\n");
   await typeAndPress(page, "on two lines", "Enter", COMMAND);
   await page.waitFor(() => !document.querySelector("#batch").hidden, { what: "the batch bar" });
   assert.equal(await page.eval(() => document.querySelector("#rail .thread").dataset.pending), "true");
@@ -325,7 +327,7 @@ test("with Add to batch chosen from the button's chevron, ⌘Enter only adds to 
   await page.eval(() => document.querySelector("#composer-text").focus());
   await typeAndPress(page, "Right away", "Enter");
   await page.waitFor(() => document.querySelectorAll("#rail .thread").length === 2, { what: "the second card" });
-  assert.equal(waiting(), 2, "with Comment chosen, Shift+Enter sends at once");
+  assert.equal(waiting(), 2, "with Comment chosen, ⌘Enter sends at once");
   assert.equal(await page.eval(() => document.querySelector("#batch").hidden), true);
   agent.close();
 });

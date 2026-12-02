@@ -29,7 +29,7 @@ The sidebar and links reach only files under the root. A link that climbs above 
 | Key | Does |
 |---|---|
 | `/` | filter files (Enter opens the first match, Esc clears) |
-| `\` | show or hide the file list |
+| `f` or `\` | show or hide the file list |
 
 A toggle's first line is its title. Everything else in the item, including nested bullets and other toggles, shows once you open it:
 

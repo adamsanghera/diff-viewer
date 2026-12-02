@@ -1,13 +1,13 @@
 /**
- * The comment and reply boxes' keys. Enter is a new line. Shift+Enter, or
- * ⌘/Ctrl+Enter, submits what was written as its button says: sent at once,
+ * The comment and reply boxes' keys. Enter and Shift+Enter are new lines.
+ * ⌘/Ctrl+Enter submits what was written as its button says: sent at once,
  * or added to the batch. No key sends the batch; only the page's Send
  * button does.
  */
 
 /** Whether a keydown in a comment or reply box submits it. */
 export function isSubmitKey(event) {
-  return event.key === "Enter" && (event.shiftKey || event.metaKey || event.ctrlKey) && !event.altKey && !event.isComposing;
+  return event.key === "Enter" && (event.metaKey || event.ctrlKey) && !event.altKey && !event.isComposing;
 }
 
 // Inline, so a page needs no icon sprite for it.

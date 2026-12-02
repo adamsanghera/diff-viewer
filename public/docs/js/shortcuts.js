@@ -1,4 +1,4 @@
-/** Keyboard shortcuts: ⌘⇧M comments, / filters files, \ toggles the file list, Escape closes things. */
+/** Keyboard shortcuts: ⌘⇧M comments, / filters files, f or \ toggles the file list, Escape closes things. */
 import { $, root } from "./dom.js";
 import { openBatchMenu } from "../../shared/comments/batch.js";
 import { closeComposer, openComposer } from "./comments/composer.js";
@@ -21,7 +21,7 @@ export function watchShortcuts() {
       showSidebar();
       $("#filter").focus();
       $("#filter").select();
-    } else if (event.key === "\\" && !typing) {
+    } else if ((event.key === "f" || event.key === "\\") && !typing && !event.metaKey && !event.ctrlKey && !event.altKey) {
       event.preventDefault();
       toggleSidebar();
     } else if (event.target === $("#filter")) {
