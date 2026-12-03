@@ -430,6 +430,29 @@ test("fields list shows each field's state and its answer verbatim, and only a h
   assert.match(fields("list", doc).out, new RegExp(`pr-8 · taken · #${id}`));
 });
 
+const GROUP_DOC = "# PR 8\n\n```galley-field id=why group=pr-8\nWhy?\n```\n\n```galley-field id=risk group=pr-8\nRisk?\n```\n";
+
+test("a group's answers wake comments wait once, all there, and fields list says when the group is complete", async () => {
+  const doc = await writeDoc("group.md", GROUP_DOC);
+  const file = path.join(dir, doc);
+  const before = fields("list", doc);
+  assert.match(before.out, /group\.md · 2 fields: 2 empty\n  group pr-8: 0 of 2 answered/);
+  assert.match(before.out, /why · group pr-8 · empty/);
+
+  const waiting = await startWaiting(doc, "--timeout", "10s");
+  const store = await openStore(env.MDVIEW_HOME);
+  store.answerFields({ file, content: GROUP_DOC, answers: [{ id: "why", body: "Speed." }, { id: "risk", body: "None." }], author: HUMAN });
+  store.close();
+  const res = await waiting.done;
+  assert.equal(res.status, 0, res.err);
+  assert.match(res.out, /Answer: Speed\.[\s\S]*Answer: None\./, "both answers are there when it wakes");
+
+  const [json] = JSON.parse(fields("list", doc, "--json").out);
+  assert.deepEqual(json.groups, [{ id: "pr-8", fields: ["why", "risk"], answered: 2, complete: true }]);
+  assert.deepEqual(json.fields.map((f) => f.group), ["pr-8", "pr-8"]);
+  assert.match(fields("list", doc).out, /group pr-8: complete/);
+});
+
 test("comments wait wakes on a field's answer", async () => {
   const doc = await writeDoc("wait-field.md", FIELD_DOC);
   const waiting = await startWaiting(doc, "--timeout", "10s");

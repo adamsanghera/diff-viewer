@@ -398,3 +398,19 @@ test("the browser answers a field behind the same Origin check, against the doc 
   assert.deepEqual([thread.field, thread.answer, thread.messages[0].authorKind], ["why", "Because.", "human"]);
   assert.equal(await fs.readFile(path.join(dir, "notes", "form.md"), "utf8"), form, "the doc itself is never written");
 });
+
+test("a field group's answers post together, and one refused answer saves none", async () => {
+  const form = "# Form\n\n```galley-field id=a group=g\nA?\n```\n\n```galley-field id=b group=g\nB?\n```\n";
+  await fs.writeFile(path.join(dir, "notes", "group-form.md"), form);
+  const submit = { path: "notes/group-form.md", sha: sha256(form) };
+
+  assert.equal((await post("/docs/api/fields", { ...submit, answers: [{ id: "a", body: "Ay." }, { id: "c", body: "?" }] })).status, 400);
+  const res = await post("/docs/api/fields", { ...submit, answers: [{ id: "a", body: "Ay." }, { id: "b", body: "Bee." }] });
+  assert.equal(res.status, 200);
+  assert.deepEqual(Object.keys(res.body.ids), ["a", "b"]);
+  assert.deepEqual(
+    Object.values(res.body.ids).map((id) => store.thread(id).thread.messages.map((m) => m.body)),
+    [["Ay."], ["Bee."]],
+    "the refused post left nothing behind",
+  );
+});

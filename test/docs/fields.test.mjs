@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { parseFieldInfo } from "../../lib/docs/fields.mjs";
+import { groupsOf, parseFieldInfo } from "../../lib/docs/fields.mjs";
 import { parseBlocks, parseFields } from "../../lib/docs/render.mjs";
 import { openStore, StoreError } from "../../lib/docs/store.mjs";
 
@@ -62,7 +62,44 @@ test("a field without an id, with a malformed one, or sharing one, carries an er
       ["twice", 'Field id "twice" is used 2 times in this doc.'],
     ],
   );
-  assert.deepEqual(parseFieldInfo("galley-field   id=ok  type=text"), { id: "ok" });
+  assert.deepEqual(parseFieldInfo("galley-field   id=ok  type=text"), { id: "ok", group: null });
+});
+
+test("fields sharing a group are complete once each has a sent answer", async () => {
+  const grouped = (id, group) => `\`\`\`galley-field id=${id} group=${group}\nPrompt for ${id}\n\`\`\`\n`;
+  const src = `# Form\n\n${grouped("a", "pr-8")}\n${field("loose", "On its own")}\n${grouped("b", "pr-8")}\n${grouped("c", "Bad_Group")}`;
+  const file = await writeDoc("groups.md", src);
+  const fields = parseFields(src);
+  assert.deepEqual(fields.map((f) => [f.id, f.group, f.error]), [
+    ["a", "pr-8", null],
+    ["loose", null, null],
+    ["b", "pr-8", null],
+    ["c", null, 'Group "Bad_Group" must be lowercase letters, digits and dashes.'],
+  ]);
+  assert.deepEqual(groupsOf(store.fieldsOf(file).fields), [{ id: "pr-8", fields: ["a", "b"], answered: 0, complete: false }]);
+
+  store.answerField({ file, content: src, id: "a", body: "One.", author: ADAM });
+  store.answerField({ file, content: src, id: "b", body: "Two.", author: ADAM, pending: true });
+  assert.equal(groupsOf(store.fieldsOf(file).fields)[0].complete, false, "an answer still in the batch does not complete it");
+  store.sendPending(ADAM);
+  assert.equal(groupsOf(store.fieldsOf(file).fields)[0].complete, true);
+});
+
+test("answerFields saves a group's answers as one write, or none of them", async () => {
+  const src = `${field("x", "X?")}\n${field("y", "Y?")}`;
+  const file = await writeDoc("together.md", src);
+  let writes = 0;
+  const stop = store.onWrite(() => writes++);
+  try {
+    const ids = store.answerFields({ file, content: src, answers: [{ id: "x", body: "Ex." }, { id: "y", body: "Why." }], author: ADAM });
+    assert.deepEqual(Object.keys(ids), ["x", "y"]);
+    assert.equal(writes, 1, "one write, so a waiting agent wakes once");
+    assert.throws(() => store.answerFields({ file, content: src, answers: [{ id: "x", body: "Ex again." }, { id: "nope", body: "?" }], author: ADAM }), StoreError);
+    assert.deepEqual(states(file), ["x answered Ex.", "y answered Why."], "the refused set saved nothing");
+    assert.throws(() => store.answerFields({ file, content: src, answers: [{ id: "x", body: "Ex." }], author: AGENT }), StoreError);
+  } finally {
+    stop();
+  }
 });
 
 /* Answers */
