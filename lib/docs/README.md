@@ -87,7 +87,17 @@ When an agent needs your answer in your own words, to paste somewhere unchanged 
 
 The page shows the prompt over an answer box. **Save** (or ⌘Enter) stores what you wrote, into the batch while you batch comments. Saving again replaces the answer, and the earlier ones stay as its history. A chip says where the field stands: **Empty**, **Saved**, **Taken** once the agent used it (resolve it right there), **Agent asks** when it wants a revision, and **Edited** when you answered again afterwards. The file list counts empty fields with the threads waiting on you. On GitHub, or in any other viewer, a field reads as a code block holding its question.
 
-An answer is a comment thread pinned to the field's id, so editing the prompt keeps the answer, and removing the id outdates it like a comment whose text changed. Like comments, answers live in the store and never in the doc. Agents read them with `galley docs fields list <doc-or-folder> [--json]`, wait for them with `galley docs comments wait`, and take one with `suggest-resolve`. Only you answer a field: `galley docs fields answer <doc> <id> --human -m "..."` does it from a terminal.
+Fields that should be answered together share a group:
+
+````markdown
+```galley-field id=pr-8-risk group=pr-8
+**Risk:** what could this break?
+```
+````
+
+A run of a group's fields shares one frame, and they have no Save of their own. One **Submit**, under the group's last field, stays off until every field in the group has text, and saves the changed answers together, so an agent waiting on the doc hears about them once. Text you typed and did not save is kept in the browser, so a reload keeps a half-filled form.
+
+An answer is a comment thread pinned to the field's id, so editing the prompt keeps the answer, and removing the id outdates it like a comment whose text changed. Like comments, answers live in the store and never in the doc. Agents read them, and whether each group is complete, with `galley docs fields list <doc-or-folder> [--json]`, wait for them with `galley docs comments wait`, and take one with `suggest-resolve`. Only you answer a field: `galley docs fields answer <doc> <id> --human -m "..."` does it from a terminal.
 
 ## Safety
 

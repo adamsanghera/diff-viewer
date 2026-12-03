@@ -262,6 +262,15 @@ the prompt.
    suggest-resolve <thread> -m "Pasted into #8's body."` The field turns
    **Taken**, and the human resolves it there.
 
+When you need several answers that only make sense together (the author
+sections of one PR, say), give their fences the same group:
+`galley-field id=pr-8-risk group=pr-8`. The group gets one Submit, which
+stays off until every field in it has text, and saves the answers in one
+write, so `wait` wakes once with all of them. `fields list --json` gives
+each doc's `groups`, each with `answered` and `complete`; use a group's
+answers only once `complete` is true. A field with no group is answered on
+its own.
+
 A field is `empty`, `answered`, `edited` (answered again after you acted on
 it, so use the new answer), `revise` (you asked for a revision), `taken`
 or `done`. Editing a prompt keeps its answer. Removing a field's id from
