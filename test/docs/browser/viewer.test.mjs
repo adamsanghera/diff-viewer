@@ -106,6 +106,7 @@ test("Enter is a new line, and batching stays on for the next comment and reply 
   await chooseBatching(page, "#composer", true);
   await click(page, "#composer-submit");
   await page.waitFor(() => document.querySelector("#batch-count").textContent === "1 pending", { what: "the comment to join the batch" });
+  assert.equal(await page.eval(() => document.querySelector("#rail textarea.reply")), null, "the new card stays closed, with no reply box");
 
   await select(page, "the agent writes the store");
   await openComposer(page);

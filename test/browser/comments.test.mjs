@@ -72,6 +72,11 @@ async function commentOnLine11(page, text = "Why double it here?") {
   await page.waitFor(() => document.querySelectorAll("#rail .thread").length === 1, { what: "a card in the rail" });
 }
 
+async function openCard(page) {
+  await page.eval(() => document.querySelector("#rail .thread").click());
+  await page.waitFor(() => document.querySelector("#rail .thread.expanded textarea.reply"), { what: "the card to open" });
+}
+
 test("a comment can sit on an unmodified line, and the line is expanded again on return", options, async () => {
   const { page, started } = await openViewer();
   const fetches = () => page.eval(() => performance.getEntriesByType("resource").filter((r) => r.name.includes("/api/file")).length);
@@ -123,6 +128,13 @@ test("clicking a line number and pressing Enter leaves a comment beside the line
   });
   assert.ok(offset < 4, `the card sits ${offset}px from its line`);
   await page.waitFor(() => document.querySelector('.stack-row[data-branch="feat/b"] .unresolved[data-waiting-on="agent"]')?.textContent === "1", { what: "the stack's comment badge" });
+  const replyBox = () => page.eval(() => document.querySelector("#rail textarea.reply") !== null);
+  assert.equal(await replyBox(), false, "the new card stays closed, with no reply box");
+  await openCard(page);
+  await page.eval(() => document.querySelector("#rail textarea.reply").focus());
+  await typeAndPress(page, "Never mind.");
+  await page.waitFor(() => document.querySelector("#rail .thread")?.innerText.includes("Never mind."), { what: "the reply" });
+  assert.equal(await replyBox(), false, "a sent reply closes the card too");
   assert.deepEqual(page.errors, []);
 });
 
@@ -179,6 +191,7 @@ test("a suggested card's buttons stay inside the card", options, async () => {
   agentStore.setStatus(id, "suggested", { name: "agent", kind: "agent" }, "Left the check in place.");
   agentStore.close();
   await page.waitFor(() => document.querySelector("#rail .thread")?.innerText.includes("Agent suggests resolving"), { what: "the suggestion" });
+  await openCard(page);
   const placed = await page.eval(() => {
     const card = document.querySelector("#rail .thread.expanded");
     const cardBox = card.getBoundingClientRect();
@@ -243,6 +256,7 @@ test("an agent's reply shows up live, and one click on a closed card's Resolve c
   agentStore.close();
   await page.waitFor(() => document.querySelector("#rail .thread")?.innerText.includes("To reuse compute()"), { what: "the agent's reply" });
   assert.deepEqual(await page.eval(markedRows), ["11:turn"]);
+  await openCard(page);
   await page.eval(() => document.querySelector("#rail textarea.reply").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
   assert.equal(await page.eval(() => document.querySelector("#rail .thread.expanded")), null, "Escape closes the card");
   const diffWidth = () => page.eval(() => document.querySelector("#diffs").clientWidth);
@@ -293,7 +307,6 @@ test("a thread on a file the branch then renames still badges the file", options
 test("a closed card deletes in two clicks from its ⋯ menu, which a click elsewhere closes", options, async () => {
   const { page } = await openViewer();
   await commentOnLine11(page);
-  await page.eval(() => document.querySelector("#rail textarea.reply").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
   const menu = () =>
     page.eval(() => {
       const card = document.querySelector("#rail .thread");
@@ -344,6 +357,7 @@ test("with Add to batch chosen from the button's chevron, ⌘Enter only adds to 
   assert.equal(await page.eval(() => document.querySelector("#rail .thread").dataset.pending), "true");
   assert.equal(waiting(), 0, "⌘Enter added it to the batch and sent nothing");
   assert.equal(await page.eval(() => document.querySelector("#batch").closest(".actions") !== null), true, "the batch's buttons sit at the top right");
+  await openCard(page);
   assert.equal(await page.eval(() => document.querySelector("#rail .thread [data-submit]").textContent), "Add to batch", "the card's reply button shows the same choice");
 
   await page.eval(() => document.querySelector("#batch-send").click());
@@ -406,11 +420,15 @@ test("the first comment's margin narrows the diff from split to unified, and the
   const after = await lineTop();
   assert.ok(Math.abs(after - before) <= 1, `line 151 stays put: ${JSON.stringify({ before, after })}`);
 
+  // A new card stays closed; opening it makes its line the one held from here on.
+  await openCard(page);
+  await page.eval(() => new Promise((resolve) => setTimeout(resolve, 600)));
+  const opened = await lineTop();
   for (const key of ["s", "f"]) await page.eval((k) => document.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true })), key);
   await page.waitFor(diffTypeIs, { what: "hiding the sidebar to widen the diff to split again" }, "split");
   await page.eval(() => new Promise((resolve) => setTimeout(resolve, 600)));
   const widened = await lineTop();
-  assert.ok(Math.abs(widened - before) <= 1, `and stays put when the sidebar goes: ${JSON.stringify({ before, widened })}`);
+  assert.ok(Math.abs(widened - opened) <= 1, `and stays put when the sidebar goes: ${JSON.stringify({ opened, widened })}`);
   assert.deepEqual(page.errors, []);
 });
 

@@ -4,10 +4,11 @@
  * panels, threads moving inline. A narrower pane rewraps lines and, under
  * Auto, can switch split to unified, so everything below the page's top moves.
  *
- * The line is the open thread's, when it is on screen, else the first one
- * below the pinned headers. The diffs are laid out again at once, so Pierre
- * never paints the moved frame, and the line is put back on every frame for a
- * moment after, while Pierre finishes; a reader who scrolls first wins.
+ * The line is the open thread's, or the one just commented on, when it is on
+ * screen, else the first one below the pinned headers. The diffs are laid out
+ * again at once, so Pierre never paints the moved frame, and the line is put
+ * back on every frame for a moment after, while Pierre finishes; a reader who
+ * scrolls first wins.
  */
 import { rowFor } from "./comments.js";
 import { $, state } from "./state.js";
@@ -35,8 +36,8 @@ function onScreen(row, top) {
 function readingLine() {
   const top = $(".chrome").getBoundingClientRect().bottom;
   const active = state.comments.threads.find((t) => t.id === state.comments.active && t.kind === "lines");
-  if (active) {
-    const line = { path: active.path, side: active.side, line: active.startLine };
+  const line = active ? { path: active.path, side: active.side, line: active.startLine } : state.comments.justCommented;
+  if (line) {
     const row = rowOf(line);
     if (row && onScreen(row, top)) return line;
   }

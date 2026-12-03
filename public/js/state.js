@@ -36,6 +36,8 @@ export const state = {
     listMode: false,
     /** Set once the margin has held a thread on the branch shown, so resolving the last one does not take the margin away and reflow the diff. */
     railHeld: false,
+    /** While a new comment's thread loads, its line, {path, side, line}: its card stays closed, but the margin it opens holds that line still (hold.js). */
+    justCommented: null,
     /** The person's choice with c: "shown" keeps the margin even with no threads, "hidden" keeps it away; null leaves it to the threads. */
     margin: localStorage.getItem("galley.margin"),
     inline: localStorage.getItem("galley.threads") === "inline",

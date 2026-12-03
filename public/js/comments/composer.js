@@ -79,7 +79,7 @@ export async function submitComment() {
   const body = input.value.trim();
   if (!target || !body) return;
   try {
-    const { id } = await postJson("/api/comments", {
+    await postJson("/api/comments", {
       branch: state.branch,
       stack: state.stackOf,
       sha: state.diff.sha,
@@ -95,10 +95,11 @@ export async function submitComment() {
       body,
       pending: batching(),
     });
+    // The new card stays closed, with no reply box, until the reader opens it.
     closeComposer();
-    state.comments.active = id;
     revealMargin();
-    await loadComments();
+    state.comments.justCommented = target.kind === "lines" ? { path: target.path, side: target.side ?? "new", line: target.startLine } : null;
+    await loadComments().finally(() => (state.comments.justCommented = null));
     if (threadsInline()) commentHooks.rerenderFiles();
   } catch (err) {
     toast(err.status === 409 ? "The diff changed while you wrote. Your comment is kept: reload, then pick the lines again." : err.message);

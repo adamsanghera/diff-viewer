@@ -61,13 +61,18 @@ export function threadActions({ base, comments, reload, afterWrite = () => {}, p
       return write(`${api}/${threadId}/messages/${messageId}/delete`, {});
     },
 
-    /** Adds the reply in a card's box: into the batch while batching, else sent at once. */
+    /** Adds the reply in a card's box: into the batch while batching, else sent at once. The card closes, so no empty box waits under the reply. */
     async sendReply(input) {
       const id = Number(input.closest(".thread").dataset.thread);
       const body = input.value.trim();
       if (!body) return null;
       input.disabled = true;
-      const result = await write(`${api}/${id}/messages`, { body, pending: comments.batch }, { onDone: () => comments.replyText.delete(id) });
+      const result = await write(`${api}/${id}/messages`, { body, pending: comments.batch }, {
+        onDone: () => {
+          comments.replyText.delete(id);
+          if (comments.active === id) comments.active = null;
+        },
+      });
       // Still on the page after a failed send, so the reply can be tried again.
       if (!result) input.disabled = false;
       return result;

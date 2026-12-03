@@ -5,7 +5,6 @@ import { releaseReload, reloadDoc } from "../doc.js";
 import { state } from "../state.js";
 import { closeComposer } from "./composer.js";
 import { loadComments } from "./model.js";
-import { activate } from "./rail.js";
 
 export const actions = threadActions({ base: "/docs", comments: state.comments, reload: () => loadComments(), postJson, toast });
 
@@ -20,13 +19,13 @@ export async function submitComment() {
   if (!body || !comments.selection) return;
   const { blockIndex, quote, start, sha } = comments.selection;
   try {
-    const { id } = await postJson("/docs/api/comments", { path: state.doc.path, sha, blockIndex, quote, start, body, pending: comments.batch });
+    await postJson("/docs/api/comments", { path: state.doc.path, sha, blockIndex, quote, start, body, pending: comments.batch });
     comments.composerText = "";
     // The new thread is drawn on the text it was made on before a reload that waited moves the doc on.
     closeComposer({ release: false });
     getSelection().removeAllRanges();
+    // The new card stays closed, with no reply box, until the reader opens it.
     await loadComments();
-    activate(id);
     releaseReload();
   } catch (err) {
     if (err.status !== 409) {
