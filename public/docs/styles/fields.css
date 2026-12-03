@@ -1,0 +1,48 @@
+/* Form fields (public/docs/js/fields.js): a prompt from the doc, and the human's answer under it. Its chip uses the colors cards use for the same turn. */
+.doc .field {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-strong);
+  border-left: 3px solid var(--state-turn);
+  border-radius: var(--radius-md);
+  background: var(--bg-soft);
+}
+.doc .field-prompt > :first-child { margin-top: 0; }
+.doc .field-prompt > :last-child { margin-bottom: 8px; }
+.doc .field-prompt { font-weight: 600; }
+.doc .field-answer {
+  display: block;
+  width: 100%;
+  min-height: 64px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--text);
+  font: var(--text-lg) / 1.5 var(--font);
+  resize: vertical;
+}
+.doc .field-answer:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.doc .field-foot { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: var(--text-sm); color: var(--text-soft); }
+.doc .field-actions { display: flex; gap: 6px; margin-left: auto; }
+.doc .field-save:disabled { opacity: 0.45; cursor: default; }
+.doc .field-note { margin: 0 0 8px; padding: 6px 10px; border-radius: var(--radius-sm); background: var(--bg); font-size: var(--text-md); }
+.doc .field-note > p { display: inline; margin: 0; }
+.doc .field-error { border-left-color: var(--danger); }
+.doc .field-problem { margin: 0; color: var(--danger); font-size: var(--text-md); }
+
+.field-state {
+  padding: 1px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  font: 600 var(--text-xs) / 16px var(--font);
+}
+.field-state[data-state="empty"] { background: var(--state-turn); color: var(--on-state-turn); }
+.field-state[data-state="revise"] { background: var(--state-turn); color: var(--on-state-turn); }
+.field-state[data-state="answered"], .field-state[data-state="edited"] { border-color: var(--border-strong); color: var(--text-soft); }
+.field-state[data-state="pending"] { border-color: var(--state-draft); color: var(--state-draft); border-style: dashed; }
+.field-state[data-state="taken"] { background: var(--state-suggested); color: var(--on-state-suggested); }
+.field-state[data-state="done"] { color: var(--success); }
+/* A field whose answer the agent has taken or the human closed reads as finished. */
+.field:has(.field-state[data-state="taken"]), .field:has(.field-state[data-state="done"]) { border-left-color: var(--state-suggested); }
+.field:has(.field-state[data-state="answered"]), .field:has(.field-state[data-state="edited"]), .field:has(.field-state[data-state="pending"]) { border-left-color: var(--border-strong); }

@@ -20,7 +20,7 @@ const tokenPx = (name) => parseFloat(getComputedStyle(root).getPropertyValue(nam
 export function updateRailMode() {
   const comments = state.comments;
   root.classList.remove("toc-yields");
-  if (comments.threads.some((t) => t.status !== "resolved")) comments.railHeld = true;
+  if (comments.threads.some((t) => !t.field && t.status !== "resolved")) comments.railHeld = true;
   const { docked, tocYields } = railLayout({
     wanted: comments.listMode || comments.railHeld,
     content: $(".content").clientWidth,

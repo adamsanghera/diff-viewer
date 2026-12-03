@@ -368,3 +368,19 @@ test("/static/ serves the page's own files and the shared modules, and nothing e
   assert.equal((await get("/static/docs/%2e%2e/js/main.js")).status, 404, "a folder cannot be climbed out of");
   assert.equal((await get("/static/shared/%2e%2e/%2e%2e/package.json")).status, 404);
 });
+
+test("the browser answers a field behind the same Origin check, against the doc it saw", async () => {
+  const form = "# Form\n\n```galley-field id=why\nWhy?\n```\n";
+  await fs.writeFile(path.join(dir, "notes", "form.md"), form);
+  const answer = { path: "notes/form.md", sha: sha256(form), id: "why", body: "Because." };
+
+  assert.equal((await post("/docs/api/fields", answer, { Origin: "https://evil.example" })).status, 403);
+  assert.equal((await post("/docs/api/fields", { ...answer, sha: "stale" })).status, 409);
+  assert.equal((await post("/docs/api/fields", { ...answer, id: "nope" })).status, 400);
+
+  const res = await post("/docs/api/fields", answer);
+  assert.equal(res.status, 200);
+  const { thread } = store.thread(res.body.id);
+  assert.deepEqual([thread.field, thread.answer, thread.messages[0].authorKind], ["why", "Because.", "human"]);
+  assert.equal(await fs.readFile(path.join(dir, "notes", "form.md"), "utf8"), form, "the doc itself is never written");
+});

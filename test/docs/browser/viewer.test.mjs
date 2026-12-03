@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { chromeMissing, sharedChrome } from "../helpers/browser.mjs";
 import { AGENT, HUMAN, startViewer } from "../helpers/viewer.mjs";
-import { chooseBatching, click, comment, highlighted, openComposer, select } from "../helpers/viewer-page.mjs";
+import { chooseBatching, click, comment, highlighted, openComposer, select, typeAndSubmit } from "../helpers/viewer-page.mjs";
 
 const row = (cells) => `| ${cells.join(" | ")} |`;
 const table = (head, body) => [row(head), row(head.map(() => "---")), ...body.map(row)].join("\n");
@@ -345,4 +345,34 @@ test("f toggles the file list, but not with ⌘ held or while typing", { skip: c
   assert.equal(await hidden(), before, "f toggles it back");
   await press({}, "#filter");
   assert.equal(await hidden(), before, "an f typed in the filter is just a letter");
+});
+
+test("a field takes an answer, shows when the agent took it, resolves in place, and reopens on a new answer", { skip: chromeMissing }, async (t) => {
+  const FORM = "# Plan\n\n## PR 8\n\n```galley-field id=pr-8\nMotivation: **why**?\n```\n\n```galley-field id=pr-9\nAnd this one?\n```\n";
+  const { page, viewer } = await setup(t, { files: { "plan.md": FORM } });
+  const chips = () => page.eval(() => [...document.querySelectorAll("#doc .field")].map((f) => `${f.dataset.field} ${f.querySelector(".field-state")?.textContent}`));
+  const chipOf = (id) => page.eval((f) => document.querySelector(`.field[data-field="${f}"] .field-state`)?.textContent, id);
+  await page.waitFor(() => document.querySelectorAll("#doc .field .field-answer").length === 2, { what: "the answer boxes" });
+  assert.deepEqual(await chips(), ["pr-8 Empty", "pr-9 Empty"]);
+  assert.equal(await page.eval(() => document.querySelector('.field[data-field="pr-8"] .field-prompt strong')?.textContent), "why", "the prompt renders as Markdown");
+  assert.equal(await page.eval(() => document.querySelector('.field[data-field="pr-8"] .field-save').disabled), true, "Save is off with nothing to save");
+
+  await typeAndSubmit(page, '.field[data-field="pr-8"] .field-answer', "In my own words.");
+  await page.waitFor(() => document.querySelector('.field[data-field="pr-8"] .field-state')?.textContent === "Saved", { what: "the answer to save" });
+  const [field] = viewer.store.fieldsOf(viewer.file("plan.md")).fields;
+  assert.equal(field.thread.answer, "In my own words.");
+  assert.equal(await page.eval(() => document.documentElement.classList.contains("rail-docked")), false, "a field's thread does not bring the margin");
+  assert.equal(await page.eval(() => document.querySelector('.field[data-field="pr-8"] .field-save').disabled), true, "Save is off once the box matches the stored answer");
+
+  viewer.store.setStatus(field.thread.id, "suggested", AGENT, "Pasted it into #8.");
+  await page.waitFor(() => document.querySelector('.field[data-field="pr-8"] .field-state')?.textContent === "Taken", { what: "the field to show as taken" });
+  assert.match(await page.eval(() => document.querySelector('.field[data-field="pr-8"] .field-note').textContent), /agent Pasted it into #8\./);
+
+  await click(page, '.field[data-field="pr-8"] .field-resolve');
+  await page.waitFor(() => document.querySelector('.field[data-field="pr-8"] .field-state')?.textContent === "Done", { what: "the field to resolve" });
+
+  await typeAndSubmit(page, '.field[data-field="pr-8"] .field-answer', "In my own words, again.");
+  await page.waitFor(() => document.querySelector('.field[data-field="pr-8"] .field-state')?.textContent === "Edited", { what: "a new answer to reopen it" });
+  assert.equal(viewer.store.thread(field.thread.id).thread.answer, "In my own words, again.");
+  assert.equal(await chipOf("pr-9"), "Empty");
 });

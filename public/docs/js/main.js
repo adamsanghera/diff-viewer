@@ -11,6 +11,7 @@ import { composerOpen } from "./comments/composer.js";
 import { forgetRanges, initComments, loadComments, onLayoutChange, resetComments } from "./comments/index.js";
 import { $, copyText, getJson, toast } from "./dom.js";
 import { docHooks, loadDoc, renderMeta, showError, watchToggles } from "./doc.js";
+import { fieldHooks, initFields, renderFields, resetFields } from "./fields.js";
 import { encodePath, relFromPathname, versionFromSearch } from "./lib/paths.js";
 import { watchNavigation } from "./nav.js";
 import { scheduleScrollUpdate, updateScroll } from "./scroll.js";
@@ -20,8 +21,15 @@ import { state } from "./state.js";
 import { layoutTables, scheduleTableLayout } from "./tables.js";
 import { applyTheme, cycleTheme, PREFERS_DARK } from "./theme.js";
 
-docHooks.leaving = resetComments;
-docHooks.replaced = forgetRanges;
+docHooks.leaving = () => {
+  resetComments();
+  resetFields();
+};
+docHooks.replaced = () => {
+  forgetRanges();
+  renderFields();
+};
+fieldHooks.saved = loadComments;
 docHooks.loaded = loadComments;
 docHooks.commentsChanged = loadComments;
 docHooks.holdReload = composerOpen;
@@ -67,6 +75,7 @@ async function init() {
     return;
   }
   initComments();
+  initFields();
   renderTree();
   await loadDoc(relFromPathname(location.pathname), { version: versionFromSearch(location.search) });
 }

@@ -1,6 +1,7 @@
 /** Loading a doc's threads from the server and drawing everything that depends on them. */
 import { getJson, root } from "../dom.js";
 import { state, threadById } from "../state.js";
+import { renderFields } from "../fields.js";
 import { layoutTables } from "../tables.js";
 import { rangeFor } from "./anchors.js";
 import { closeComposer } from "./composer.js";
@@ -58,7 +59,8 @@ export function renderComments() {
   comments.ranges = new Map();
   comments.nowRanges = new Map();
   for (const thread of comments.threads) {
-    if (thread.status === "resolved") continue;
+    // A field's thread shows in the field itself (fields.js), not as a highlight with a card beside it.
+    if (thread.status === "resolved" || thread.field) continue;
     const range = thread.blockIndex !== null && rangeFor(thread);
     if (range) comments.ranges.set(thread.id, range);
     const now = thread.nowReads && rangeFor({ blockIndex: thread.nowReads.blockIndex, quote: "", start: 0 });
@@ -70,4 +72,5 @@ export function renderComments() {
   renderCommentChrome();
   renderRail();
   paintMarks();
+  renderFields();
 }

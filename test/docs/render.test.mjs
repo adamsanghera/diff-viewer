@@ -131,3 +131,10 @@ test("splitFrontMatter separates a leading YAML block", () => {
     { desc: "a rule later in the doc", src: "# Body\n\n---\n\nmore\n", expected: { body: "# Body\n\n---\n\nmore\n", frontMatter: null } },
   ].forEach((tc) => assert.deepEqual(splitFrontMatter(tc.src), tc.expected, tc.desc));
 });
+
+test("a galley-field fence renders as a field with an empty slot, and one the page cannot answer says why", () => {
+  const { html } = renderMarkdown("# Form\n\n```galley-field id=why\nWhy **now**?\n```\n\n```galley-field\nNo id.\n```\n", "form.md");
+  assert.match(html, /<div class="field" data-block="1" data-field="why"><div class="field-prompt"><p>Why <strong>now<\/strong>\?<\/p>\n<\/div><div class="field-slot"><\/div><\/div>/);
+  assert.match(html, /<div class="field field-error" data-block="2">[\s\S]*<p class="field-problem">A field needs an id: ```galley-field id=&lt;id&gt;<\/p>/);
+  assert.doesNotMatch(html, /<pre/, "a field is not shown as code");
+});

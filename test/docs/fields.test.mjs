@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { fieldsIn, parseFieldInfo } from "../../lib/docs/fields.mjs";
-import { parseBlocks } from "../../lib/docs/render.mjs";
+import { parseFieldInfo } from "../../lib/docs/fields.mjs";
+import { parseBlocks, parseFields } from "../../lib/docs/render.mjs";
 import { openStore, StoreError } from "../../lib/docs/store.mjs";
 
 const ADAM = { name: "adam", kind: "human" };
@@ -35,7 +35,7 @@ const states = (file) => store.fieldsOf(file).fields.map((f) => `${f.id} ${f.sta
 
 test("a field is a galley-field fence: its body is the prompt, under the heading above it, on the page's block", () => {
   const src = `---\ntitle: x\n---\n${FORM}`;
-  const fields = fieldsIn(src);
+  const fields = parseFields(src);
   assert.deepEqual(
     fields.map((f) => [f.id, f.prompt, f.lines, f.heading, f.error]),
     [
@@ -52,7 +52,7 @@ test("a field is a galley-field fence: its body is the prompt, under the heading
 });
 
 test("a field without an id, with a malformed one, or sharing one, carries an error instead of failing quietly", () => {
-  const fields = fieldsIn(`${field(null, "a")}\n${field("Bad_Id", "b")}\n${field("twice", "c")}\n${field("twice", "d")}\n\`\`\`js\nnot a field\n\`\`\`\n`);
+  const fields = parseFields(`${field(null, "a")}\n${field("Bad_Id", "b")}\n${field("twice", "c")}\n${field("twice", "d")}\n\`\`\`js\nnot a field\n\`\`\`\n`);
   assert.deepEqual(
     fields.map((f) => [f.id, f.error]),
     [
