@@ -360,12 +360,17 @@ test("a field takes an answer, shows when the agent took it, resolves in place, 
   assert.equal(await page.eval(() => document.activeElement?.closest(".field")?.dataset.field), "pr-9", "a field's tick takes you to its box");
   assert.equal(await page.eval(() => document.querySelector('.field[data-field="pr-8"] .field-prompt strong')?.textContent), "why", "the prompt renders as Markdown");
   assert.equal(await page.eval(() => document.querySelector('.field[data-field="pr-8"] .field-save').disabled), true, "Save is off with nothing to save");
+  const pills = () => page.eval(() => [...document.querySelectorAll('#tree .file[data-path="plan.md"] .unresolved')].map((p) => `${p.dataset.waitingOn} ${p.textContent} ${p.title}`));
+  await page.waitFor(() => document.querySelector('#tree .file[data-path="plan.md"] .unresolved'), { what: "the empty fields' pill" });
+  assert.deepEqual(await pills(), ["human 2 2 empty fields waiting on you"]);
 
   await typeAndSubmit(page, '.field[data-field="pr-8"] .field-answer', "In my own words.");
   await page.waitFor(() => document.querySelector('.field[data-field="pr-8"] .field-state')?.textContent === "Saved", { what: "the answer to save" });
   const [field] = viewer.store.fieldsOf(viewer.file("plan.md")).fields;
   assert.equal(field.thread.answer, "In my own words.");
   assert.equal(await page.eval(() => document.documentElement.classList.contains("rail-docked")), false, "a field's thread does not bring the margin");
+  await page.waitFor(() => document.querySelectorAll('#tree .file[data-path="plan.md"] .unresolved').length === 2, { what: "the answered field's pill to move" });
+  assert.deepEqual(await pills(), ["human 1 1 empty field waiting on you", "agent 1 1 thread waiting on an agent"]);
   assert.deepEqual(await ticks(), ["pr-9"], "an answered field leaves the outline");
   assert.equal(await page.eval(() => document.querySelector("#comments-count").textContent), "", "a field's answer is not counted as a comment");
   await page.eval(() => document.querySelector("#comments-btn").click());

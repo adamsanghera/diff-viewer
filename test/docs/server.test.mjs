@@ -141,6 +141,20 @@ test("the tree counts each doc's unresolved threads by whose turn", async (t) =>
   assert.equal(await unresolved(), undefined);
 });
 
+test("the tree counts a doc's empty fields beside its threads, and a field leaves the count once it has any answer", async (t) => {
+  const form = "# Form\n\n```galley-field id=a\nA?\n```\n\n```galley-field id=b\nB?\n```\n\n```galley-field\nNo id.\n```\n";
+  const file = path.join(dir, "notes", "fields.md");
+  await fs.writeFile(file, form);
+  t.after(() => fs.rm(file));
+  const counts = async () => JSON.parse((await get("/docs/api/tree")).body).unresolved["notes/fields.md"];
+  assert.deepEqual(await counts(), { human: 0, agent: 0, fields: 2 }, "a field the page cannot answer counts on neither side");
+
+  store.answerField({ file, content: form, id: "a", body: "Mine.", author: HUMAN, pending: true });
+  assert.deepEqual(await counts(), { human: 0, agent: 0, fields: 1 }, "a batched answer takes its field out, like a draft");
+  store.sendPending(HUMAN);
+  assert.deepEqual(await counts(), { human: 0, agent: 1, fields: 1 });
+});
+
 test("files outside the root are refused", async () => {
   [
     await get("/docs/raw/notes%2F..%2F..%2F..%2Fetc%2Fpasswd"),
