@@ -40,11 +40,15 @@ export function paintMarks() {
   if (comments.selection) HIGHLIGHTS.selection.add(comments.selection.range);
 }
 
+// The field states that wait on the human (fieldState() in lib/docs/store.mjs), which tick the outline.
+const FIELD_NEEDS_YOU = new Set(["empty", "revise", "taken"]);
+
 /**
- * Draws a tick on the TOC's left line for each comment attached to text, at
- * the entry for the section the comment sits in, placed by placeTick.
- * Comments above the first entry go at its top. The open thread's tick is
- * drawn last, on top.
+ * Draws a tick on the TOC's left line for each comment attached to text, and
+ * each field waiting on the human, at the entry for the section it sits in,
+ * placed by placeTick. Ticks above the first entry go at its top. The open
+ * thread's tick is drawn last, on top. Fields' chips must be drawn first
+ * (renderFields), since their states come from there.
  */
 export function renderTocMarks() {
   const comments = state.comments;
@@ -55,7 +59,8 @@ export function renderTocMarks() {
     .map((link) => ({ link, heading: document.getElementById(link.dataset.id) }))
     .filter((s) => s.heading)
     .map((s) => ({ link: s.link, top: pageTop(s.heading) }));
-  if (!sections.length || !comments.ranges.size) return;
+  const fields = [...document.querySelectorAll("#doc .field[data-field]")].filter((f) => FIELD_NEEDS_YOU.has(f.querySelector(".field-state")?.dataset.state));
+  if (!sections.length || !(comments.ranges.size || fields.length)) return;
   const docEnd = $("#doc").getBoundingClientRect().bottom + scrollY;
   const tops = sections.map((s) => s.top);
 
@@ -68,6 +73,12 @@ export function renderTocMarks() {
     marks.push({ id, thread, top: link.offsetTop + share * link.offsetHeight });
   }
   marks.sort((a, b) => (a.id === comments.active) - (b.id === comments.active));
+  const fieldMarks = fields.map((field) => {
+    const { index, share } = placeTick(tops, pageTop(field), docEnd);
+    const { link } = sections[index];
+    const prompt = truncate(field.querySelector(".field-prompt").textContent.replace(/\s+/g, " ").trim(), MARK_PREVIEW_CHARS);
+    return `<button class="toc-mark" type="button" tabindex="-1" data-field="${escapeHtml(field.dataset.field)}" data-kind="field" style="top: ${(link.offsetTop + share * link.offsetHeight).toFixed(1)}px" title="Waiting on you: ${escapeHtml(prompt)}"></button>`;
+  });
 
   const layer = document.createElement("div");
   layer.className = "toc-marks";
@@ -79,5 +90,6 @@ export function renderTocMarks() {
       return `<button class="toc-mark" type="button" tabindex="-1" data-thread="${id}" data-kind="${kind}"${active} style="top: ${top.toFixed(1)}px" title="#${id}: ${escapeHtml(preview)}"></button>`;
     })
     .join("");
+  layer.insertAdjacentHTML("afterbegin", fieldMarks.join(""));
   toc.append(layer);
 }

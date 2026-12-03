@@ -4,7 +4,7 @@ import { captureReply, layoutMargin, restoreReplies } from "../../../shared/comm
 import { railHead, railList, threadCard } from "../../../shared/lib/cards.js";
 import { railLayout } from "../lib/layout.js";
 import { SPY_OFFSET_PX } from "../scroll.js";
-import { state } from "../state.js";
+import { commentThreads, state } from "../state.js";
 import { visibleRect } from "./anchors.js";
 import { paintMarks, renderTocMarks } from "./marks.js";
 
@@ -20,7 +20,7 @@ const tokenPx = (name) => parseFloat(getComputedStyle(root).getPropertyValue(nam
 export function updateRailMode() {
   const comments = state.comments;
   root.classList.remove("toc-yields");
-  if (comments.threads.some((t) => !t.field && t.status !== "resolved")) comments.railHeld = true;
+  if (commentThreads().some((t) => t.status !== "resolved")) comments.railHeld = true;
   const { docked, tocYields } = railLayout({
     wanted: comments.listMode || comments.railHeld,
     content: $(".content").clientWidth,
@@ -35,7 +35,7 @@ export function updateRailMode() {
 }
 
 export function onLayoutChange() {
-  if (!state.comments.threads.length) return;
+  if (!commentThreads().length) return;
   const wasDocked = root.classList.contains("rail-docked");
   updateRailMode();
   if (root.classList.contains("rail-docked") !== wasDocked) renderRail();
@@ -55,12 +55,12 @@ export function renderRail() {
   rail.classList.toggle("listing", listing);
   rail.style.minHeight = "";
   const body = listing
-    ? railList(comments.threads, { active: comments.active, batching: comments.batch, docPath: state.doc?.path ?? "", empty: "No comments on this doc yet. Select some text to add one." })
+    ? railList(commentThreads(), { active: comments.active, batching: comments.batch, docPath: state.doc?.path ?? "", empty: "No comments on this doc yet. Select some text to add one." })
     : comments.threads
         .filter((t) => comments.ranges.has(t.id))
         .map((t) => threadCard(t, cardOptions(t)))
         .join("");
-  rail.innerHTML = railHead(comments.threads, { listing, docked }) + body;
+  rail.innerHTML = railHead(commentThreads(), { listing, docked }) + body;
   restoreReplies(rail, comments.replyText, autosize, typing);
   if (!listing) layoutRail();
 }

@@ -128,6 +128,14 @@ export function initFields() {
   });
 }
 
+/** Scrolls field `id` into the middle of the window and puts the cursor in its box. */
+export function jumpToField(id) {
+  const field = document.querySelector(`#doc .field[data-field="${CSS.escape(id)}"]`);
+  if (!field) return;
+  field.scrollIntoView({ block: "center" });
+  field.querySelector(".field-answer")?.focus({ preventScroll: true });
+}
+
 /** Forgets unsaved answers when another doc replaces this one. */
 export function resetFields() {
   drafts.clear();

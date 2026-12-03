@@ -3,10 +3,10 @@ import { renderCommentChrome as renderSharedChrome } from "../../../shared/comme
 import { $, getJson, toast } from "../dom.js";
 import { ago } from "../../../shared/lib/format.js";
 import { encodePath } from "../lib/paths.js";
-import { state } from "../state.js";
+import { commentThreads, state } from "../state.js";
 
 export function renderCommentChrome() {
-  renderSharedChrome($, { threads: state.comments.threads, pendingCount: state.comments.pendingCount, version: state.comments.version, noun: "this doc" });
+  renderSharedChrome($, { threads: commentThreads(), pendingCount: state.comments.pendingCount, version: state.comments.version, noun: "this doc" });
 }
 
 export async function toggleVersionsMenu() {

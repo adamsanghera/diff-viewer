@@ -9,6 +9,7 @@ import { openBatchMenu, setBatching } from "../../../shared/comments/batch.js";
 import { closeComposer, openComposer, updateCommentButton } from "./composer.js";
 import { activate, deactivate, jumpToThread, openClickedCard, openThreadMenu, renderRail, scheduleLayout, updateRailMode } from "./rail.js";
 import { closeVersionsMenu, toggleVersionsMenu } from "./topbar.js";
+import { jumpToField } from "../fields.js";
 
 export { forgetRanges, loadComments, resetComments } from "./model.js";
 export { onLayoutChange } from "./rail.js";
@@ -96,7 +97,8 @@ export function initComments() {
   });
   $("#toc").addEventListener("click", (event) => {
     const mark = event.target.closest(".toc-mark");
-    if (mark) jumpToThread(Number(mark.dataset.thread));
+    if (mark?.dataset.field) jumpToField(mark.dataset.field);
+    else if (mark) jumpToThread(Number(mark.dataset.thread));
   });
   new ResizeObserver(scheduleLayout).observe($("#doc"));
 }

@@ -42,3 +42,8 @@ export const state = {
 export function threadById(id) {
   return state.comments.threads.find((t) => t.id === id);
 }
+
+/** The doc's comment threads, leaving out fields' answers, which show only in their fields (fields.js). */
+export function commentThreads() {
+  return state.comments.threads.filter((t) => !t.field);
+}

@@ -71,6 +71,6 @@ export function renderComments() {
   layoutTables();
   renderCommentChrome();
   renderRail();
-  paintMarks();
   renderFields();
+  paintMarks();
 }

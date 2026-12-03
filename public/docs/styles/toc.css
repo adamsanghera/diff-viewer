@@ -34,5 +34,7 @@
 }
 .toc-mark[data-kind="suggested"] { background: var(--state-suggested); }
 .toc-mark[data-kind="pending"] { background: var(--state-draft); }
+/* A field waiting on you ticks in the color of your turn, the same blue as its pill in the file list. */
+.toc-mark[data-kind="field"] { background: var(--state-turn); }
 .toc-mark[data-active] { left: -6px; width: 14px; height: 6px; margin-top: -3px; }
 .toc-mark:hover { left: -6px; width: 14px; }

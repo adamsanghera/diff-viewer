@@ -348,12 +348,16 @@ test("f toggles the file list, but not with ⌘ held or while typing", { skip: c
 });
 
 test("a field takes an answer, shows when the agent took it, resolves in place, and reopens on a new answer", { skip: chromeMissing }, async (t) => {
-  const FORM = "# Plan\n\n## PR 8\n\n```galley-field id=pr-8\nMotivation: **why**?\n```\n\n```galley-field id=pr-9\nAnd this one?\n```\n";
+  const FORM = "# Plan\n\n## PR 8\n\n```galley-field id=pr-8\nMotivation: **why**?\n```\n\n## PR 9\n\n```galley-field id=pr-9\nAnd this one?\n```\n";
   const { page, viewer } = await setup(t, { files: { "plan.md": FORM } });
   const chips = () => page.eval(() => [...document.querySelectorAll("#doc .field")].map((f) => `${f.dataset.field} ${f.querySelector(".field-state")?.textContent}`));
   const chipOf = (id) => page.eval((f) => document.querySelector(`.field[data-field="${f}"] .field-state`)?.textContent, id);
   await page.waitFor(() => document.querySelectorAll("#doc .field .field-answer").length === 2, { what: "the answer boxes" });
   assert.deepEqual(await chips(), ["pr-8 Empty", "pr-9 Empty"]);
+  const ticks = () => page.eval(() => [...document.querySelectorAll('#toc .toc-mark[data-kind="field"]')].map((m) => m.dataset.field));
+  await page.waitFor(() => document.querySelectorAll('#toc .toc-mark[data-kind="field"]').length === 2, { what: "the outline's ticks for empty fields" });
+  await click(page, '#toc .toc-mark[data-field="pr-9"]');
+  assert.equal(await page.eval(() => document.activeElement?.closest(".field")?.dataset.field), "pr-9", "a field's tick takes you to its box");
   assert.equal(await page.eval(() => document.querySelector('.field[data-field="pr-8"] .field-prompt strong')?.textContent), "why", "the prompt renders as Markdown");
   assert.equal(await page.eval(() => document.querySelector('.field[data-field="pr-8"] .field-save').disabled), true, "Save is off with nothing to save");
 
@@ -362,6 +366,10 @@ test("a field takes an answer, shows when the agent took it, resolves in place, 
   const [field] = viewer.store.fieldsOf(viewer.file("plan.md")).fields;
   assert.equal(field.thread.answer, "In my own words.");
   assert.equal(await page.eval(() => document.documentElement.classList.contains("rail-docked")), false, "a field's thread does not bring the margin");
+  assert.deepEqual(await ticks(), ["pr-9"], "an answered field leaves the outline");
+  assert.equal(await page.eval(() => document.querySelector("#comments-count").textContent), "", "a field's answer is not counted as a comment");
+  await page.eval(() => document.querySelector("#comments-btn").click());
+  assert.equal(await page.eval(() => document.querySelectorAll("#rail .thread").length), 0, "nor listed with the comments");
   assert.equal(await page.eval(() => document.querySelector('.field[data-field="pr-8"] .field-save').disabled), true, "Save is off once the box matches the stored answer");
 
   viewer.store.setStatus(field.thread.id, "suggested", AGENT, "Pasted it into #8.");
