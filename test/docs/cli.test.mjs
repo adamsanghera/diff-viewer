@@ -385,3 +385,56 @@ test("the docs comments CLI names itself as it was run: galley docs comments, or
   const asMdview = spawnSync(process.execPath, ["--disable-warning=ExperimentalWarning", BIN, "comments", "nope"], { cwd: dir, env, encoding: "utf8" });
   assert.match(asMdview.stderr, /^mdview comments: unknown verb "nope"/);
 });
+
+/* Form fields */
+
+function fields(...args) {
+  const res = spawnSync(process.execPath, ["--disable-warning=ExperimentalWarning", BIN, "fields", ...args], { cwd: dir, env, encoding: "utf8" });
+  return { status: res.status, out: res.stdout, err: res.stderr };
+}
+
+const FIELD_DOC = "# PRs\n\n## PR 8\n\n```galley-field id=pr-8\nMotivation: why?\n```\n\n## PR 9\n\n```galley-field id=pr-9\nMotivation?\n```\n";
+
+test("fields list shows each field's state and its answer verbatim, and only a human answers", async () => {
+  await fs.mkdir(path.join(dir, "form"), { recursive: true });
+  const doc = await writeDoc("form/prs.md", FIELD_DOC);
+  await writeDoc("form/plain.md", "# Nothing to fill in\n");
+
+  const refused = fields("answer", doc, "pr-8", "-m", "Mine.");
+  assert.equal(refused.status, 1);
+  assert.match(refused.err, /Only a human answers a field/);
+
+  const answer = "Agents need my words,\nnot theirs.";
+  const answered = fields("answer", doc, "pr-8", "--human", "-m", answer);
+  assert.equal(answered.status, 0, answered.err);
+  const id = Number(/\(#(\d+)\)/.exec(answered.out)[1]);
+
+  const listed = fields("list", "form");
+  assert.equal(listed.status, 0, listed.err);
+  assert.match(listed.out, /form\/prs\.md · 2 fields: 1 answered, 1 empty/);
+  assert.match(listed.out, new RegExp(`pr-8 · answered · #${id} · lines 5-7 under "PR 8"\n  > Motivation: why\\?\n  Answer \\(adam\\):\n    Agents need my words,\n    not theirs\\.`));
+  assert.match(listed.out, /pr-9 · empty · lines 11-13 under "PR 9"/);
+  assert.doesNotMatch(listed.out, /plain\.md/, "a folder leaves out docs without fields");
+
+  const [json] = JSON.parse(fields("list", doc, "--json").out);
+  assert.deepEqual(
+    json.fields.map((f) => [f.id, f.state, f.answer, f.thread]),
+    [
+      ["pr-8", "answered", answer, id],
+      ["pr-9", "empty", null, null],
+    ],
+  );
+
+  assert.match(mdview("list", doc).out, new RegExp(`#${id} open · waiting on agent · field "pr-8"\n  > Motivation: why\\?\n  Answer: Agents need my words, not theirs\\.`));
+  assert.equal(mdview("suggest-resolve", String(id), "-m", "Used in #8.").status, 0);
+  assert.match(fields("list", doc).out, new RegExp(`pr-8 · taken · #${id}`));
+});
+
+test("comments wait wakes on a field's answer", async () => {
+  const doc = await writeDoc("wait-field.md", FIELD_DOC);
+  const waiting = await startWaiting(doc, "--timeout", "10s");
+  assert.equal(fields("answer", doc, "pr-9", "--human", "-m", "Now.").status, 0);
+  const res = await waiting.done;
+  assert.equal(res.status, 0, res.err);
+  assert.match(res.out, /field "pr-9"[\s\S]*Answer: Now\./);
+});
