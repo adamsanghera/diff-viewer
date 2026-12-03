@@ -109,11 +109,13 @@ galley docs --port 5000 --no-open      # first port to try, and no browser tab
 
 **The file list** badges each doc with its unresolved threads: a solid blue pill counts those waiting on you, and an outlined one those waiting on an agent. A closed folder sums the docs inside it, and the badges update as comments arrive.
 
+**Form fields.** When an agent needs your answer in your own words, to paste unchanged, it writes a ` ```galley-field id=<id> ` block whose body is the question. The page shows it with an answer box, the blue pill counts it while it is empty, and the agent reads your answer verbatim with `galley docs fields list`. Answers live in the store, never in the doc.
+
 **The header** shows word count, reading time and when the file last changed. Its buttons copy the file's Markdown, open it in Cursor, and switch the theme. Clicking the file path copies its absolute path.
 
 **In a repo.** A repo's viewer serves its docs too, at `/docs/`. The **Docs** link beside the branch opens them, and the docs' **Stack** link comes back. When that viewer runs, `galley docs` on a file inside the repo prints its link instead of starting another server. Anywhere else, `galley docs` starts a docs-only one.
 
-[`lib/docs/README.md`](lib/docs/README.md) is the docs view's full guide: how comments anchor to blocks, versions, and its safety model.
+[`lib/docs/README.md`](lib/docs/README.md) is the docs view's full guide: how comments anchor to blocks, form fields, versions, and its safety model.
 
 ## Comments and agents
 

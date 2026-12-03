@@ -1,6 +1,6 @@
 ---
 name: galley-comments
-description: Hand a stack of branches to a human for review in galley (start the viewer, give them its link), read and answer the comments they leave on a branch's diff or description, keep each branch's PR description in a linked Markdown file, and read and answer comments they leave on Markdown docs in galley's docs view, using the `galley`, `galley comments`, `galley describe` and `galley docs comments` CLIs. Use when a stack is ready for review, when asked to address, answer, or work through review comments or feedback on a branch, PR, stack or doc reviewed locally, when authoring a stack the human reviews in galley, when the user mentions galley, diffview or mdview (galley's old names), or says "check my comments on <branch or doc>".
+description: Hand a stack of branches to a human for review in galley (start the viewer, give them its link), read and answer the comments they leave on a branch's diff or description, keep each branch's PR description in a linked Markdown file, and read and answer comments they leave on Markdown docs in galley's docs view, and ask for answers in the human's own words with form fields in a doc, using the `galley`, `galley comments`, `galley describe`, `galley docs comments` and `galley docs fields` CLIs. Use when a stack is ready for review, when asked to address, answer, or work through review comments or feedback on a branch, PR, stack or doc reviewed locally, when authoring a stack the human reviews in galley, when the user mentions galley, diffview or mdview (galley's old names), or says "check my comments on <branch or doc>", or when you need the human to write something themselves (a PR template's author section, a decision) that you will paste unchanged.
 ---
 
 # galley comments
@@ -224,3 +224,46 @@ block (`--quote <text>` picks the one block containing it).
 there waits on you, printing those threads (exit 0), or exits 3 at its
 timeout. It has no cursor, so answer every thread waiting on you before you
 wait again. `mdview comments` is the same command under its old name.
+
+### Fields: asking for the human's own words
+
+When you need the human's answer **in their words**, to paste somewhere
+unchanged (the section of a PR template the author must write, a decision,
+a sign-off), put a field in a doc instead of asking in a comment or in chat:
+
+````markdown
+## PR 8: Badge files' threads
+
+Facts you may use: the docs view already had these pills.
+
+```galley-field id=pr-8-motivation
+**Motivation:** why do you want this change?
+```
+````
+
+The fence's body is the prompt, in Markdown. `id` is lowercase letters,
+digits and dashes, and unique in the doc. The page shows the prompt over an
+answer box, and the file list counts empty fields as waiting on the human.
+On GitHub it reads as a code block holding the question. Use one field per
+answer you will paste, and put context the human may use above it, not in
+the prompt.
+
+1. Write the doc, give the human its link, and run `galley docs comments
+   wait <doc>`. An answer is a message from the human, so it wakes `wait`
+   like a comment.
+2. `galley docs fields list <doc-or-folder> --json` gives every field's
+   `id`, `state` and `answer`, the exact text of the human's latest answer.
+   `history` holds the earlier ones; ignore them.
+3. **Copy `answer` verbatim.** Do not fix its grammar, reflow it, shorten
+   it or merge answers. If it needs changing, ask:
+   `galley docs comments reply <thread> -m "Could you cut this to two
+   sentences?"`, and the field shows your question to the human.
+4. Once you have used an answer, take it: `galley docs comments
+   suggest-resolve <thread> -m "Pasted into #8's body."` The field turns
+   **Taken**, and the human resolves it there.
+
+A field is `empty`, `answered`, `edited` (answered again after you acted on
+it, so use the new answer), `revise` (you asked for a revision), `taken`
+or `done`. Editing a prompt keeps its answer. Removing a field's id from
+the doc leaves its answer under "No longer in the doc". You cannot answer a
+field; only the human can.

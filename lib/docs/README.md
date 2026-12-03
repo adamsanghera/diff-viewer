@@ -75,6 +75,20 @@ mdview never writes your docs. Comments live in galley's store, `~/.galley/peanu
 
 The version chip in the header (`v7`) lists every stored version. Renaming or moving a doc loses its comments.
 
+## Form fields
+
+When an agent needs your answer in your own words, to paste somewhere unchanged (the part of a PR template the author must write, say), it puts a field in a doc:
+
+````markdown
+```galley-field id=pr-8-motivation
+**Motivation:** why do you want this change?
+```
+````
+
+The page shows the prompt over an answer box. **Save** (or ⌘Enter) stores what you wrote, into the batch while you batch comments. Saving again replaces the answer, and the earlier ones stay as its history. A chip says where the field stands: **Empty**, **Saved**, **Taken** once the agent used it (resolve it right there), **Agent asks** when it wants a revision, and **Edited** when you answered again afterwards. The file list counts empty fields with the threads waiting on you. On GitHub, or in any other viewer, a field reads as a code block holding its question.
+
+An answer is a comment thread pinned to the field's id, so editing the prompt keeps the answer, and removing the id outdates it like a comment whose text changed. Like comments, answers live in the store and never in the doc. Agents read them with `galley docs fields list <doc-or-folder> [--json]`, wait for them with `galley docs comments wait`, and take one with `suggest-resolve`. Only you answer a field: `galley docs fields answer <doc> <id> --human -m "..."` does it from a terminal.
+
 ## Safety
 
 mdview listens on 127.0.0.1 only, refuses requests that name any other host (which blocks DNS rebinding), and serves only files under the root. Comment writes must come from mdview's own page: they need its Origin and a JSON body, which other websites cannot send. Docs render with their raw HTML, but the page's Content-Security-Policy runs only mdview's own scripts, so a doc cannot act as you, and files opened from the root are sandboxed. Raw HTML can still load images from anywhere, so point mdview at files you trust.
