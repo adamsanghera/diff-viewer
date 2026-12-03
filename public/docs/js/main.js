@@ -11,7 +11,7 @@ import { composerOpen } from "./comments/composer.js";
 import { forgetRanges, initComments, loadComments, onLayoutChange, resetComments } from "./comments/index.js";
 import { $, copyText, getJson, toast } from "./dom.js";
 import { docHooks, loadDoc, renderMeta, showError, watchToggles } from "./doc.js";
-import { fieldHooks, initFields, renderFields, resetFields } from "./fields.js";
+import { fieldHooks, initFields, renderFields } from "./fields.js";
 import { encodePath, relFromPathname, versionFromSearch } from "./lib/paths.js";
 import { watchNavigation } from "./nav.js";
 import { scheduleScrollUpdate, updateScroll } from "./scroll.js";
@@ -21,10 +21,7 @@ import { state } from "./state.js";
 import { layoutTables, scheduleTableLayout } from "./tables.js";
 import { applyTheme, cycleTheme, PREFERS_DARK } from "./theme.js";
 
-docHooks.leaving = () => {
-  resetComments();
-  resetFields();
-};
+docHooks.leaving = resetComments;
 docHooks.replaced = () => {
   forgetRanges();
   renderFields();

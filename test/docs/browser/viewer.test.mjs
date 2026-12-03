@@ -390,3 +390,51 @@ test("a field takes an answer, shows when the agent took it, resolves in place, 
   assert.equal(viewer.store.thread(field.thread.id).thread.answer, "In my own words, again.");
   assert.equal(await chipOf("pr-9"), "Empty");
 });
+
+test("a field group has one Submit, off until every field has text, which keeps across a reload and saves only what changed", { skip: chromeMissing }, async (t) => {
+  const FORM = "# Plan\n\n```galley-field id=why group=pr-8\nWhy?\n```\n\n```galley-field id=risk group=pr-8\nRisk?\n```\n\n```galley-field id=loose\nOn its own.\n```\n";
+  const { page, viewer } = await setup(t, { files: { "plan.md": FORM } });
+  await page.waitFor(() => document.querySelectorAll("#doc .field .field-answer").length === 3, { what: "the answer boxes" });
+  const shown = () =>
+    page.eval(() => ({
+      saves: [...document.querySelectorAll("#doc .field-save")].map((b) => b.closest(".field").dataset.field),
+      submitOn: [...document.querySelectorAll("#doc .field-submit")].map((b) => `${b.closest(".field").dataset.field} ${b.disabled ? "off" : "on"}`),
+      progress: document.querySelector("#doc .field-group-progress")?.textContent,
+    }));
+  const type = (id, text) =>
+    page.eval(
+      (f, value) => {
+        const box = document.querySelector(`.field[data-field="${f}"] .field-answer`);
+        box.value = value;
+        box.dispatchEvent(new Event("input", { bubbles: true }));
+      },
+      id,
+      text,
+    );
+  assert.deepEqual(await shown(), { saves: ["loose"], submitOn: ["risk off"], progress: "0 of 2 answered" }, "the group's Submit sits under its last field, and only the loose field keeps Save");
+  assert.deepEqual(
+    await page.eval(() => [...document.querySelectorAll("#doc .field-group")].map((g) => [...g.querySelectorAll(".field")].map((f) => f.dataset.field).join(" "))),
+    ["why risk"],
+    "one frame holds the group",
+  );
+
+  await type("why", "Speed.");
+  assert.deepEqual((await shown()).submitOn, ["risk off"], "one of two filled is not enough");
+  await page.goto(await page.eval(() => location.href));
+  await page.waitFor(() => document.querySelector('.field[data-field="why"] .field-answer')?.value === "Speed.", { what: "the unsaved answer to survive a reload" });
+
+  await type("risk", "None.");
+  assert.deepEqual((await shown()).submitOn, ["risk on"]);
+  await click(page, "#doc .field-submit");
+  await page.waitFor(() => document.querySelector("#doc .field-group-progress")?.textContent === "2 of 2 answered", { what: "the group to submit" });
+  const answers = () => Object.fromEntries(viewer.store.fieldsOf(viewer.file("plan.md")).fields.map((f) => [f.id, f.thread?.messages.map((m) => m.body) ?? []]));
+  assert.deepEqual(answers(), { why: ["Speed."], risk: ["None."], loose: [] });
+  assert.deepEqual((await shown()).submitOn, ["risk off"], "nothing changed since");
+
+  await type("risk", "Some.");
+  await click(page, "#doc .field-submit");
+  await page.waitFor(() => document.querySelector('.field[data-field="risk"] .field-state')?.textContent === "Saved" && !document.querySelector("#doc .field-submit:not(:disabled)"), { what: "the resubmit" });
+  assert.deepEqual(answers(), { why: ["Speed."], risk: ["None.", "Some."], loose: [] }, "only the changed answer is sent again");
+  await page.goto(await page.eval(() => location.href));
+  await page.waitFor(() => document.querySelector('.field[data-field="risk"] .field-answer')?.value === "Some.", { what: "the saved answer after a reload" });
+});

@@ -132,6 +132,15 @@ test("splitFrontMatter separates a leading YAML block", () => {
   ].forEach((tc) => assert.deepEqual(splitFrontMatter(tc.src), tc.expected, tc.desc));
 });
 
+test("a run of one group's fields shares a frame, and prose between them splits it", () => {
+  const field = (id, group) => `\`\`\`galley-field id=${id}${group ? ` group=${group}` : ""}\nQ ${id}?\n\`\`\`\n\n`;
+  const { html } = renderMarkdown(`# Form\n\n${field("a", "g")}${field("b", "g")}${field("x", "h")}Between.\n\n${field("c", "g")}${field("d")}`, "form.md");
+  const frames = [...html.matchAll(/<div class="field-group" data-group="(\w+)">([\s\S]*?)\n<\/div>\n(?!<\/div>)/g)].map(([, group, inner]) => `${group}: ${[...inner.matchAll(/data-field="(\w+)"/g)].map((m) => m[1]).join(" ")}`);
+  assert.deepEqual(frames, ["g: a b", "h: x", "g: c"]);
+  assert.match(html, /<div class="field" data-block="\d+" data-field="d">/, "a field with no group has no frame");
+  assert.doesNotMatch(html.split('data-field="d"')[1], /field-group/);
+});
+
 test("a galley-field fence renders as a field with an empty slot, and one the page cannot answer says why", () => {
   const { html } = renderMarkdown("# Form\n\n```galley-field id=why\nWhy **now**?\n```\n\n```galley-field\nNo id.\n```\n", "form.md");
   assert.match(html, /<div class="field" data-block="1" data-field="why"><div class="field-prompt"><p>Why <strong>now<\/strong>\?<\/p>\n<\/div><div class="field-slot"><\/div><\/div>/);

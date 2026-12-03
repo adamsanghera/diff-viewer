@@ -25,7 +25,22 @@
 .doc .field-answer:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .doc .field-foot { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: var(--text-sm); color: var(--text-soft); }
 .doc .field-actions { display: flex; gap: 6px; margin-left: auto; }
-.doc .field-save:disabled { opacity: 0.45; cursor: default; }
+.doc .field-save:disabled, .doc .field-submit:disabled { opacity: 0.45; cursor: default; }
+/* A run of one group's fields shares a frame (renderFieldInGroup in lib/docs/render.mjs), split by thin rules, so its one Submit reads as the whole group's. */
+.doc .field-group {
+  margin: 0 0 16px;
+  border: 1px solid var(--border-strong);
+  border-left: 3px solid var(--state-turn);
+  border-radius: var(--radius-md);
+  background: var(--bg-soft);
+}
+.doc .field-group > .field { margin: 0; border: 0; border-radius: 0; background: none; }
+.doc .field-group > .field + .field { border-top: 1px solid var(--border); }
+/* Once nothing in it needs an answer from you, the group's edge goes quiet like a lone answered field's. */
+.doc .field-group:not(:has(.field-state[data-state="empty"], .field-state[data-state="revise"], .field-state[data-state="taken"])) { border-left-color: var(--border-strong); }
+/* A group's Submit sits under its last field, across from how much of the group is answered. */
+.doc .field-group-foot { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); font-size: var(--text-sm); color: var(--text-soft); }
+.doc .field-group-foot .field-submit { margin-left: auto; }
 .doc .field-note { margin: 0 0 8px; padding: 6px 10px; border-radius: var(--radius-sm); background: var(--bg); font-size: var(--text-md); }
 .doc .field-note > p { display: inline; margin: 0; }
 .doc .field-error { border-left-color: var(--danger); }
