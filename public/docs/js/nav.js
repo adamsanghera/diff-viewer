@@ -3,6 +3,7 @@ import { root, toast } from "./dom.js";
 import { loadDoc, scrollToHash } from "./doc.js";
 import { relFromPathname, versionFromSearch } from "./lib/paths.js";
 import { state } from "./state.js";
+import { BASE } from "../../shared/lib/base.js";
 
 export function navigate(url) {
   const rel = relFromPathname(url.pathname);
@@ -27,7 +28,7 @@ export function watchNavigation() {
       return;
     }
     const url = new URL(link.getAttribute("href"), location.href);
-    if (url.origin === location.origin && url.pathname.startsWith("/docs/view")) {
+    if (url.origin === location.origin && url.pathname.startsWith(`${BASE}/docs/view`)) {
       event.preventDefault();
       navigate(url);
     }

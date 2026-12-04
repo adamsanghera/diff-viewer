@@ -3,6 +3,7 @@ import { renderedPaths } from "../filters.js";
 import { getJson, state } from "../state.js";
 import { commentHooks } from "./hooks.js";
 import { renderComments, threadsInline } from "./rail.js";
+import { BASE } from "../../shared/lib/base.js";
 
 export async function loadComments() {
   if (!state.comments.enabled || !state.diff) return;
@@ -14,7 +15,7 @@ export async function loadComments() {
   }
   const params = new URLSearchParams({ branch: state.branch, sha: state.diff.sha });
   if (state.description?.sha256) params.set("descriptionSha", state.description.sha256);
-  const data = await getJson(`/api/comments?${params}`);
+  const data = await getJson(`${BASE}/api/comments?${params}`);
   const before = JSON.stringify([state.comments.threads, state.comments.viewed]);
   state.comments.threads = data.threads;
   state.comments.pendingCount = data.pendingCount;

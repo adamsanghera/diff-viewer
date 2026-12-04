@@ -4,9 +4,10 @@ import { postJson, state, toast } from "../state.js";
 import { commentHooks } from "./hooks.js";
 import { loadComments } from "./load.js";
 import { threadsInline } from "./rail.js";
+import { BASE } from "../../shared/lib/base.js";
 
 export const actions = threadActions({
-  base: "",
+  base: BASE,
   comments: state.comments,
   reload: () => loadComments(),
   // Inline threads are Pierre's annotations, drawn with the diff, so the diff draws again.

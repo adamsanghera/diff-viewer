@@ -12,6 +12,7 @@ import { commentHooks } from "./hooks.js";
 import { loadComments } from "./load.js";
 import { batching } from "./model.js";
 import { revealMargin, threadsInline } from "./rail.js";
+import { BASE } from "../../shared/lib/base.js";
 
 /** Opens the composer for a new thread: on lines (from Pierre's selection), a file, or the whole branch. */
 export function openComposer(target, anchorEl) {
@@ -79,7 +80,7 @@ export async function submitComment() {
   const body = input.value.trim();
   if (!target || !body) return;
   try {
-    await postJson("/api/comments", {
+    await postJson(`${BASE}/api/comments`, {
       branch: state.branch,
       stack: state.stackOf,
       sha: state.diff.sha,

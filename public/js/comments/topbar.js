@@ -3,6 +3,7 @@ import { renderCommentChrome } from "../../shared/comments/chrome.js";
 import { escapeHtml } from "../lib/format.js";
 import { $, getJson, state } from "../state.js";
 import { railShown } from "./rail.js";
+import { BASE } from "../../shared/lib/base.js";
 
 export function renderHeader() {
   renderCommentChrome($, {
@@ -23,7 +24,7 @@ export async function toggleVersions() {
     menu.hidden = true;
     return;
   }
-  const { versions } = await getJson(`/api/versions?${new URLSearchParams({ branch: state.branch })}`);
+  const { versions } = await getJson(`${BASE}/api/versions?${new URLSearchParams({ branch: state.branch })}`);
   const shown = state.version?.seq ?? state.diff?.version?.seq;
   menu.innerHTML = versions
     .map((v, i) => {

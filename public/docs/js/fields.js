@@ -18,6 +18,7 @@ import { $, autosize, postJson, toast } from "./dom.js";
 import { isSubmitKey } from "../../shared/lib/keys.js";
 import { escapeHtml } from "../../shared/lib/format.js";
 import { state } from "./state.js";
+import { BASE } from "../../shared/lib/base.js";
 
 /** What the field's chip says for each state (fieldState() in lib/docs/store.mjs). */
 const STATE_LABELS = {
@@ -131,7 +132,7 @@ function markUnsaved(field) {
 
 async function resolveField(field) {
   try {
-    await postJson(`/docs/api/comments/${field.dataset.thread}/status`, { status: "resolved", pending: state.comments.batch });
+    await postJson(`${BASE}/docs/api/comments/${field.dataset.thread}/status`, { status: "resolved", pending: state.comments.batch });
     await fieldHooks.saved();
   } catch (err) {
     toast(err.message);
@@ -147,7 +148,7 @@ async function save(field) {
     return;
   }
   try {
-    await postJson("/docs/api/fields", { path: state.doc.path, sha: state.doc.sha, id, body, pending: state.comments.batch });
+    await postJson(`${BASE}/docs/api/fields`, { path: state.doc.path, sha: state.doc.sha, id, body, pending: state.comments.batch });
     clearDraft(id);
     box.blur();
     await fieldHooks.saved();
@@ -166,7 +167,7 @@ async function submitGroup(group) {
   const answers = fields.filter(changed).map((f) => ({ id: f.dataset.field, body: f.querySelector(".field-answer").value.trim() }));
   if (!answers.length) return;
   try {
-    await postJson("/docs/api/fields", { path: state.doc.path, sha: state.doc.sha, answers, pending: state.comments.batch });
+    await postJson(`${BASE}/docs/api/fields`, { path: state.doc.path, sha: state.doc.sha, answers, pending: state.comments.batch });
     for (const { id } of answers) clearDraft(id);
     document.activeElement?.blur();
     await fieldHooks.saved();

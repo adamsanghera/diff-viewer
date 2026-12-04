@@ -6,6 +6,7 @@ import { scheduleScrollUpdate, updateScroll } from "./scroll.js";
 import { expandAncestors, refreshTree, renderTree, revealActiveFile } from "./sidebar.js";
 import { state } from "./state.js";
 import { layoutTables, scheduleTableLayout } from "./tables.js";
+import { BASE } from "../../shared/lib/base.js";
 
 const COPY_ICON = '<svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>';
 
@@ -147,20 +148,20 @@ export function watchToggles() {
 }
 
 function versionBanner(doc) {
-  return `<div class="version-banner">You are reading v${doc.version.seq} of ${doc.version.latestSeq}, as it stood ${ago(doc.mtimeMs)}. Comments made after it are hidden. <a href="/view/${encodePath(doc.path)}">Back to the latest</a></div>`;
+  return `<div class="version-banner">You are reading v${doc.version.seq} of ${doc.version.latestSeq}, as it stood ${ago(doc.mtimeMs)}. Comments made after it are hidden. <a href="${BASE}/docs/view/${encodePath(doc.path)}">Back to the latest</a></div>`;
 }
 
 export async function loadDoc(rel, { keepScroll = false, hash = location.hash, version = state.viewVersion } = {}) {
   let doc;
   $("#versions-menu").hidden = true;
   try {
-    doc = await getJson(`/docs/api/doc?path=${encodeURIComponent(rel)}${version ? `&v=${version}` : ""}`);
+    doc = await getJson(`${BASE}/docs/api/doc?path=${encodeURIComponent(rel)}${version ? `&v=${version}` : ""}`);
   } catch (err) {
     showError(rel, err);
     return;
   }
   if (doc.raw !== undefined) {
-    location.href = `/docs/raw/${encodePath(doc.raw)}`;
+    location.href = `${BASE}/docs/raw/${encodePath(doc.raw)}`;
     return;
   }
 
@@ -172,7 +173,7 @@ export async function loadDoc(rel, { keepScroll = false, hash = location.hash, v
     setReloadWaiting(false);
     docHooks.leaving();
   }
-  const canonical = `/docs/view/${encodePath(doc.path)}${state.viewVersion ? `?v=${state.viewVersion}` : ""}${hash || ""}`;
+  const canonical = `${BASE}/docs/view/${encodePath(doc.path)}${state.viewVersion ? `?v=${state.viewVersion}` : ""}${hash || ""}`;
   if (location.pathname + location.search + location.hash !== canonical) history.replaceState(null, "", canonical);
 
   const article = $("#doc");
@@ -230,7 +231,7 @@ function watch(rel) {
   state.events?.source.close();
   const live = $("#live");
   live.classList.remove("on");
-  const source = new EventSource(`/docs/api/events?path=${encodeURIComponent(rel)}`);
+  const source = new EventSource(`${BASE}/docs/api/events?path=${encodeURIComponent(rel)}`);
   source.onopen = () => {
     live.classList.add("on");
     if (!reloadWaiting) live.title = LIVE_ON;

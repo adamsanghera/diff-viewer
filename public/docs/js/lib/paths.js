@@ -1,4 +1,5 @@
 /** Root-relative doc paths and the viewer URLs that carry them. */
+import { BASE } from "../../../shared/lib/base.js";
 
 export function encodePath(rel) {
   return rel.split("/").map(encodeURIComponent).join("/");
@@ -6,7 +7,9 @@ export function encodePath(rel) {
 
 export function relFromPathname(pathname) {
   try {
-    return pathname.replace(/^\/docs\/view\/?/, "").split("/").map(decodeURIComponent).join("/");
+    const view = `${BASE}/docs/view`;
+    const rest = pathname.startsWith(view) ? pathname.slice(view.length).replace(/^\//, "") : pathname;
+    return rest.split("/").map(decodeURIComponent).join("/");
   } catch {
     return "";
   }

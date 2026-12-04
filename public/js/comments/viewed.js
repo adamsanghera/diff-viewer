@@ -2,6 +2,7 @@
 import { $, postJson, state, toast } from "../state.js";
 import { commentOnFile } from "./anchors/lines.js";
 import { commentHooks } from "./hooks.js";
+import { BASE } from "../../shared/lib/base.js";
 
 /** A file is viewed when marked so as its diff reads now; a mark on an older diff means it changed since. */
 export function viewedState(file) {
@@ -17,7 +18,7 @@ export function viewedState(file) {
  */
 async function setViewed(item, viewed) {
   try {
-    await postJson("/api/viewed", { branch: state.branch, path: item.file.path, fileSha: viewed ? item.file.sha : null });
+    await postJson(`${BASE}/api/viewed`, { branch: state.branch, path: item.file.path, fileSha: viewed ? item.file.sha : null });
     state.comments.viewed = { ...state.comments.viewed, [item.file.path]: viewed ? item.file.sha : undefined };
     if (!viewed) delete state.comments.viewed[item.file.path];
     commentHooks.setCollapsed(item, viewed);
@@ -60,7 +61,7 @@ export function renderBranchViewed() {
 export async function toggleBranchViewed() {
   if (!state.comments.enabled || state.overview || !state.diff?.files.length) return;
   try {
-    const result = await postJson("/api/viewed/branch", { branch: state.branch, stack: state.stackOf, viewed: branchMark() !== "viewed" });
+    const result = await postJson(`${BASE}/api/viewed/branch`, { branch: state.branch, stack: state.stackOf, viewed: branchMark() !== "viewed" });
     state.comments.branchViewed = { branch: state.branch, mark: result.branchViewed };
     renderBranchViewed();
   } catch (err) {

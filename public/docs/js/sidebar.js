@@ -5,6 +5,7 @@ import { addCounts, NONE, unresolvedBadges } from "../../shared/lib/unresolved.j
 import { encodePath } from "./lib/paths.js";
 import { buildTree } from "./lib/tree.js";
 import { state } from "./state.js";
+import { BASE } from "../../shared/lib/base.js";
 
 export const NARROW = matchMedia("(max-width: 820px)");
 const CHEVRON = '<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg>';
@@ -61,7 +62,7 @@ function renderNode(node, prefix, expandAll) {
     const item = document.createElement("li");
     const link = document.createElement("a");
     link.className = "file";
-    link.href = `/docs/view/${encodePath(file)}`;
+    link.href = `${BASE}/docs/view/${encodePath(file)}`;
     link.title = file;
     link.dataset.path = file;
     link.innerHTML = `<span class="name">${escapeHtml(file.split("/").pop().replace(/\.(md|markdown|mdx)$/i, ""))}</span>${unresolvedBadges(state.unresolved[file] ?? NONE)}`;
@@ -106,7 +107,7 @@ export function revealActiveFile() {
 
 export async function refreshTree() {
   try {
-    ({ files: state.files, unresolved: state.unresolved = {} } = await getJson("/docs/api/tree"));
+    ({ files: state.files, unresolved: state.unresolved = {} } = await getJson(`${BASE}/docs/api/tree`));
     renderTree();
   } catch {
     // The server may be restarting. The next focus or change retries.

@@ -16,6 +16,7 @@ import {
 import { hiddenSummary, rendered, renderedPaths } from "./filters.js";
 import { escapeHtml, shortSha, startsCollapsed } from "./lib/format.js";
 import { $, getJson, root, state } from "./state.js";
+import { BASE } from "../shared/lib/base.js";
 
 const PIERRE_THEMES = { light: "pierre-light", dark: "pierre-dark" };
 // Under Auto, the narrowest diff pane that gets split diffs: each side then still shows about 60 columns of code.
@@ -91,7 +92,7 @@ function blobAt(rev, name) {
   if (blobText.has(key)) return Promise.resolve(blobText.get(key));
   let pending = blobs.get(key);
   if (!pending) {
-    pending = getJson(`/api/file?${new URLSearchParams({ rev, path: name })}`).then((body) => {
+    pending = getJson(`${BASE}/api/file?${new URLSearchParams({ rev, path: name })}`).then((body) => {
       blobText.set(key, body.contents);
       return body.contents;
     });
@@ -343,7 +344,7 @@ const IMAGE_EXTENSIONS = /\.(png|jpe?g|gif|webp|avif)$/i;
  */
 function imagePreview(file, { base, head }) {
   const side = (label, rev, name) =>
-    `<figure class="image-side"><figcaption>${label} <span class="faint" data-size></span></figcaption><div class="image-frame"><img alt="${escapeHtml(`${name}, ${label.toLowerCase()}`)}" src="/api/image?${escapeHtml(new URLSearchParams({ rev, path: name }).toString())}"></div></figure>`;
+    `<figure class="image-side"><figcaption>${label} <span class="faint" data-size></span></figcaption><div class="image-frame"><img alt="${escapeHtml(`${name}, ${label.toLowerCase()}`)}" src="${BASE}/api/image?${escapeHtml(new URLSearchParams({ rev, path: name }).toString())}"></div></figure>`;
   const sides = [
     file.status !== "added" && side("Before", base, file.oldPath ?? file.path),
     file.status !== "deleted" && side("After", head, file.path),

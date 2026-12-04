@@ -24,6 +24,7 @@ import { installShortcuts } from "./shortcuts.js";
 import { markFileInView, renderStack, renderTree, toggleDir, toggleFilesPanel, toggleFilterMenu, toggleStackPanel } from "./sidebar.js";
 import { $, getJson, root, state, toast } from "./state.js";
 import { applyTheme, cycleTheme, PREFERS_DARK } from "./theme.js";
+import { BASE } from "../shared/lib/base.js";
 
 /* Location */
 
@@ -38,7 +39,7 @@ function readLocation() {
 function writeLocation() {
   const params = state.overview ? new URLSearchParams({ stack: state.stackOf, overview: "" }) : new URLSearchParams({ branch: state.branch });
   if (!state.overview && state.stackOf !== state.branch) params.set("stack", state.stackOf);
-  history.pushState(null, "", `/view?${params}`);
+  history.pushState(null, "", `${BASE}/view?${params}`);
 }
 
 /* Loading */
@@ -47,7 +48,7 @@ function writeLocation() {
 async function fetchDescription() {
   if (!state.comments.enabled) return undefined;
   if (!state.branch) return null;
-  const { description } = await getJson(`/api/description?${new URLSearchParams({ branch: state.branch })}`);
+  const { description } = await getJson(`${BASE}/api/description?${new URLSearchParams({ branch: state.branch })}`);
   return description;
 }
 
@@ -69,7 +70,7 @@ async function loadDescription() {
 }
 
 async function loadStack() {
-  state.stack = await getJson(`/api/stack?${new URLSearchParams({ branch: state.stackOf })}`);
+  state.stack = await getJson(`${BASE}/api/stack?${new URLSearchParams({ branch: state.stackOf })}`);
   const source = [...new Set(state.stack.entries.map((e) => e.source))].join(", ");
   $("#source-chip").textContent = source;
   $("#source-chip").title = "Where this stack's parents came from";
@@ -83,7 +84,7 @@ async function loadStack() {
 
 /** Each branch's +/− and merge state for the sidebar, from the overview's summary of the stack. */
 async function loadStackSizes() {
-  const { branches, merged } = await getJson(`/api/overview?${new URLSearchParams({ stack: state.stackOf })}`);
+  const { branches, merged } = await getJson(`${BASE}/api/overview?${new URLSearchParams({ stack: state.stackOf })}`);
   state.stackSizes = Object.fromEntries(branches.map((b) => [b.id, b]));
   state.mergeState = merged;
   renderStack();
@@ -91,7 +92,7 @@ async function loadStackSizes() {
 
 /** The overview's branches, and the stack description's entry, which comments on the overview belong to; null until one is written. */
 async function loadOverview() {
-  state.overview = await getJson(`/api/overview?${new URLSearchParams({ stack: state.stackOf })}`);
+  state.overview = await getJson(`${BASE}/api/overview?${new URLSearchParams({ stack: state.stackOf })}`);
   state.branch = state.overview.entry;
   state.diff = state.overview.diff;
   state.stackSizes = Object.fromEntries(state.overview.branches.map((b) => [b.id, b]));
@@ -113,7 +114,7 @@ async function loadDiff({ force = false } = {}) {
   if (state.version) params.set("v", String(state.version.seq));
   let diff;
   try {
-    diff = await getJson(`/api/diff?${params}`);
+    diff = await getJson(`${BASE}/api/diff?${params}`);
   } catch (err) {
     diff = failedDiff(err.message);
     if (!diff) throw err;
@@ -204,7 +205,7 @@ async function refresh() {
 
 function connectLive() {
   const live = $("#live");
-  const events = new EventSource("/api/events");
+  const events = new EventSource(`${BASE}/api/events`);
   events.onopen = () => {
     live.dataset.state = "on";
     live.title = "Live reload: connected";
@@ -215,7 +216,7 @@ function connectLive() {
   };
   events.addEventListener("change", refresh);
   if (state.comments.enabled) {
-    const store = new EventSource("/api/store-events");
+    const store = new EventSource(`${BASE}/api/store-events`);
     store.addEventListener("change", async () => {
       try {
         if (state.overview && !composerOpen()) await loadOverview();
@@ -266,7 +267,7 @@ function onScroll() {
 }
 
 async function main() {
-  state.info = await getJson("/api/info");
+  state.info = await getJson(`${BASE}/api/info`);
   $("#repo-name").textContent = state.info.repo;
   const first = readLocation();
   state.branch = first;

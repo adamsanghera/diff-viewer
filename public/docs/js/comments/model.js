@@ -8,6 +8,7 @@ import { closeComposer } from "./composer.js";
 import { paintMarks } from "./marks.js";
 import { activate, renderRail, updateRailMode } from "./rail.js";
 import { renderCommentChrome } from "./topbar.js";
+import { BASE } from "../../../shared/lib/base.js";
 
 export async function loadComments() {
   const comments = state.comments;
@@ -15,7 +16,7 @@ export async function loadComments() {
   if (!comments.enabled || !doc) return;
   let data;
   try {
-    data = await getJson(`/docs/api/comments?path=${encodeURIComponent(doc.path)}&sha=${doc.sha}`);
+    data = await getJson(`${BASE}/docs/api/comments?path=${encodeURIComponent(doc.path)}&sha=${doc.sha}`);
   } catch {
     return; // The server may be restarting. The next live-reload event retries.
   }

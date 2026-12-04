@@ -20,6 +20,7 @@ import { refreshTree, renderTree, sidebarHooks, toggleSidebar } from "./sidebar.
 import { state } from "./state.js";
 import { layoutTables, scheduleTableLayout } from "./tables.js";
 import { applyTheme, cycleTheme, PREFERS_DARK } from "./theme.js";
+import { BASE } from "../../shared/lib/base.js";
 
 docHooks.leaving = resetComments;
 docHooks.replaced = () => {
@@ -46,7 +47,7 @@ async function init() {
   });
   $("#copy-md").addEventListener("click", async () => {
     if (!state.doc) return;
-    const res = await fetch(`/docs/raw/${encodePath(state.doc.path)}`, { cache: "no-store" });
+    const res = await fetch(`${BASE}/docs/raw/${encodePath(state.doc.path)}`, { cache: "no-store" });
     if (await copyText(await res.text())) toast("Copied the Markdown");
   });
   addEventListener("focus", refreshTree);
@@ -60,7 +61,7 @@ async function init() {
   setInterval(renderMeta, 30_000);
 
   try {
-    const [info, tree] = await Promise.all([getJson("/docs/api/info"), getJson("/docs/api/tree")]);
+    const [info, tree] = await Promise.all([getJson(`${BASE}/docs/api/info`), getJson(`${BASE}/docs/api/tree`)]);
     state.info = info;
     ({ files: state.files, unresolved: state.unresolved = {} } = tree);
     // On a repo's viewer, the docs link back to its stack.
