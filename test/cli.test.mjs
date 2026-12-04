@@ -404,12 +404,13 @@ test("a second galley on the same checkout prints the running viewer's link inst
   let out = "";
   viewer.stdout.on("data", (chunk) => (out += chunk));
   await until(() => out.includes("http://"), { what: "the first viewer's link" });
-  assert.match(out, /http:\/\/127\.0\.0\.1:4960\/view\?branch=feat%2Fa/);
+  const base = `/w/${encodeURIComponent(path.basename(ctx.repo.dir))}`;
+  assert.ok(out.includes(`http://127.0.0.1:4960${base}/view?branch=feat%2Fa`), out);
 
   const second = spawnSync(process.execPath, ["--disable-warning=ExperimentalWarning", BIN, "--no-open", "-b", "feat/b"], { cwd: ctx.repo.dir, env, encoding: "utf8" });
   assert.equal(second.status, 0, second.stderr);
   const link = second.stdout.match(/http:\S+/)?.[0];
-  assert.equal(link, "http://127.0.0.1:4960/view?branch=feat%2Fb");
+  assert.equal(link, `http://127.0.0.1:4960${base}/view?branch=feat%2Fb`, "the running viewer's base comes from its announcement");
   assert.match(second.stdout, /already serving/);
   assert.equal((await fetch(link)).status, 200);
 });

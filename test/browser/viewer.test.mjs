@@ -406,11 +406,12 @@ test("the stack links to the repo's docs, and the docs link back to the stack", 
   servers.push(started);
   const page = await (await chrome()).open(`${started.url}view`);
   await page.waitFor(() => document.querySelector(".file-diff > *")?.shadowRoot?.querySelector("[data-line]"), { what: "a rendered diff" });
-  assert.equal(await page.eval(() => document.querySelector(".view-link")?.getAttribute("href")), "/docs/");
+  const { base } = started;
+  assert.equal(await page.eval(() => document.querySelector(".view-link")?.getAttribute("href")), `${base}/docs/`);
 
   await page.goto(`${started.url}docs/`);
   await page.waitFor(() => document.querySelector("#doc h1")?.textContent.endsWith("Readme"), { what: "the README in the docs view" });
   const back = await page.eval(() => ({ hidden: document.querySelector("#diff-view-link").hidden, href: document.querySelector("#diff-view-link").getAttribute("href"), path: location.pathname }));
-  assert.deepEqual(back, { hidden: false, href: "/view", path: "/docs/view/README.md" }, "the docs open on the repo's README");
+  assert.deepEqual(back, { hidden: false, href: `${base}/view`, path: `${base}/docs/view/README.md` }, "the docs open on the repo's README");
   assert.deepEqual(page.errors, []);
 });

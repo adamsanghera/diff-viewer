@@ -26,19 +26,37 @@ after(() => Promise.all(servers.map(({ server }) => new Promise((resolve) => ser
 async function serve(repo) {
   const started = await startServer({ dir: repo.dir, port: 0 });
   servers.push(started);
-  const get = async (path, headers = {}) => {
-    const res = await fetch(`${started.url.replace(/\/$/, "")}${path}`, { headers });
+  const fetchFrom = (prefix) => async (path, headers = {}) => {
+    const res = await fetch(`${prefix}${path}`, { headers, redirect: "manual" });
     return { status: res.status, headers: res.headers, body: res.headers.get("content-type")?.includes("json") ? await res.json() : await res.text() };
   };
-  return { ...started, get };
+  // `get` reads the worktree's paths, under its base; `shared` reads the server's root, where every page's shared files are.
+  return { ...started, get: fetchFrom(`${started.origin}${started.base}`), shared: fetchFrom(started.origin) };
 }
 
 test("port 0 takes any free port, which the url names and the Host check accepts", async () => {
   const started = await startServer({ dir: stackRepo().dir, port: 0 });
   servers.push(started);
   assert.ok(started.port > 0, `bound to ${started.port}`);
-  assert.equal(started.url, `http://127.0.0.1:${started.port}/`);
+  assert.equal(started.url, `http://127.0.0.1:${started.port}${started.base}/`);
   assert.equal((await fetch(`${started.url}api/info`)).status, 200);
+});
+
+test("the worktree is mounted under /w/<name>/, and the root and older links redirect into it", async () => {
+  const repo = stackRepo();
+  const { base, shared, get } = await serve(repo);
+  assert.equal(base, `/w/${encodeURIComponent(path.basename(repo.dir))}`);
+  const root = await shared("/");
+  assert.deepEqual([root.status, root.headers.get("location")], [302, `${base}/view`]);
+  const stack = await shared("/view?branch=b");
+  assert.deepEqual([stack.status, stack.headers.get("location")], [302, `${base}/view?branch=b`]);
+  const doc = await shared("/docs/view/README.md");
+  assert.deepEqual([doc.status, doc.headers.get("location")], [302, `${base}/docs/view/README.md`]);
+  assert.equal((await shared("/api/info")).status, 404);
+  const page = await get("/view");
+  assert.equal(page.status, 200);
+  assert.match(page.body, new RegExp(`<meta name="galley-base" content="${base}">`));
+  assert.match(page.body, new RegExp(`href="${base}/docs/"`));
 });
 
 test("a branch tracked onto a stale trunk is too large to show, and diffs right once trunk moves, without a restart", async () => {
@@ -190,12 +208,13 @@ async function serveWithStoreAndHandle(repo) {
   const store = await openStore(home);
   const started = { ...(await startServer({ dir: repo.dir, port: 0, store })), store };
   servers.push(started);
-  const origin = started.url.replace(/\/$/, "");
+  const { origin } = started;
+  const at = `${origin}${started.base}`;
   const post = async (route, body, headers = { origin, "content-type": "application/json" }) => {
-    const res = await fetch(`${origin}${route}`, { method: "POST", headers, body: JSON.stringify(body) });
+    const res = await fetch(`${at}${route}`, { method: "POST", headers, body: JSON.stringify(body) });
     return { status: res.status, body: await res.json().catch(() => null) };
   };
-  const get = async (route) => (await fetch(`${origin}${route}`)).json();
+  const get = async (route) => (await fetch(`${at}${route}`)).json();
   return { ...started, post, get, origin };
 }
 
@@ -269,12 +288,12 @@ test("a description renders from its file without raw HTML, and the page comment
 
 test("an edit to a description file outside the repo reaches the page's live-reload stream", async () => {
   const repo = stackRepo();
-  const { get, store, repo: served, port } = await serveWithStoreAndHandle(repo);
+  const { get, store, repo: served, port, base } = await serveWithStoreAndHandle(repo);
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "galley-desc-")), "b.md");
   fs.writeFileSync(file, "First.\n");
   store.linkDescription(served.commonDir, "b", file, { name: "agent", kind: "agent" });
   await get("/api/description?branch=b");
-  const events = http.get({ host: "127.0.0.1", port, path: "/api/events" });
+  const events = http.get({ host: "127.0.0.1", port, path: `${base}/api/events` });
   try {
     const res = await new Promise((resolve) => events.on("response", resolve));
     let seen = "";
@@ -390,25 +409,25 @@ test("requests that arrive while a diff is computed share that computation", asy
 
 test("fonts come from their packages, and /fonts/ serves nothing else", async () => {
   const repo = stackRepo();
-  const { get } = await serve(repo);
-  const font = await get("/fonts/inter/inter-latin-wght-normal.woff2");
+  const { shared } = await serve(repo);
+  const font = await shared("/fonts/inter/inter-latin-wght-normal.woff2");
   assert.deepEqual([font.status, font.headers.get("content-type")], [200, "font/woff2"]);
-  assert.equal((await get("/fonts/express/index.js")).status, 404);
-  assert.equal((await get("/fonts/inter/..%2F..%2F..%2Fpackage.json")).status, 404);
+  assert.equal((await shared("/fonts/express/index.js")).status, 404);
+  assert.equal((await shared("/fonts/inter/..%2F..%2F..%2Fpackage.json")).status, 404);
 });
 
 test("the diff view's stylesheet arrives bundled with the shared tokens", async () => {
-  const { get } = await serve(stackRepo());
-  const css = (await get("/static/styles.css")).body;
+  const { shared } = await serve(stackRepo());
+  const css = (await shared("/static/styles.css")).body;
   assert.doesNotMatch(css, /@import/);
   assert.match(css, /--state-open:/);
 });
 
 test("static files cannot climb out of their folder", async () => {
   const repo = stackRepo();
-  const { get } = await serve(repo);
-  assert.equal((await get("/static/..%2f..%2fpackage.json")).status, 404);
-  assert.equal((await get("/static/js/main.js")).status, 200);
+  const { shared } = await serve(repo);
+  assert.equal((await shared("/static/..%2f..%2fpackage.json")).status, 404);
+  assert.equal((await shared("/static/js/main.js")).status, 200);
 });
 
 test("the repo's Markdown docs are served under /docs/, with their comments in the same store", async () => {
@@ -419,21 +438,22 @@ test("the repo's Markdown docs are served under /docs/, with their comments in t
   const docsStore = await openDocsStore(home);
   const started = await startServer({ dir: repo.dir, port: 0, store, docsStore });
   servers.push(started);
-  const origin = started.url.replace(/\/$/, "");
-  const json = async (route) => (await fetch(`${origin}${route}`)).json();
+  const { origin, base } = started;
+  const at = `${origin}${base}`;
+  const json = async (route) => (await fetch(`${at}${route}`)).json();
 
-  const root = await fetch(`${origin}/docs/`, { redirect: "manual" });
+  const root = await fetch(`${at}/docs/`, { redirect: "manual" });
   assert.equal(root.status, 302);
-  assert.equal(root.headers.get("location"), "/docs/view/");
+  assert.equal(root.headers.get("location"), `${base}/docs/view/`);
   const info = await json("/docs/api/info");
-  assert.deepEqual([info.root, info.diffView, info.comments], [started.repo.top, "/view", true]);
+  assert.deepEqual([info.root, info.diffView, info.comments], [started.repo.top, `${base}/view`, true]);
   assert.deepEqual((await json("/docs/api/tree")).files, ["notes/plan.md", "README.md"]);
-  const page = await fetch(`${origin}/docs/view/notes/plan.md`);
+  const page = await fetch(`${at}/docs/view/notes/plan.md`);
   assert.equal(page.status, 200);
   assert.match(page.headers.get("content-security-policy"), /script-src [^;]*\/static\/docs\/js\/ [^;]*\/static\/shared\//, "the docs page keeps its own policy");
 
   const doc = await json("/docs/api/doc?path=notes/plan.md");
-  const created = await fetch(`${origin}/docs/api/comments`, {
+  const created = await fetch(`${at}/docs/api/comments`, {
     method: "POST",
     headers: { origin, "content-type": "application/json" },
     body: JSON.stringify({ path: "notes/plan.md", sha: doc.sha, blockIndex: 1, quote: "Ship it", start: 0, body: "Why first?" }),
@@ -441,6 +461,6 @@ test("the repo's Markdown docs are served under /docs/, with their comments in t
   assert.ok(created.ok, `${created.status} ${await created.clone().text()}`);
   const { id } = await created.json();
   assert.deepEqual(docsStore.threadsAt(path.join(started.repo.top, "notes/plan.md")).threads.map((t) => [t.id, t.quote]), [[id, "Ship it"]]);
-  assert.equal((await fetch(`${origin}/docs/api/comments`, { method: "POST", headers: { origin: "http://evil.example", "content-type": "application/json" }, body: "{}" })).status, 403);
-  assert.equal((await fetch(`${origin}/api/info`)).status, 200, "the stack's own routes are untouched");
+  assert.equal((await fetch(`${at}/docs/api/comments`, { method: "POST", headers: { origin: "http://evil.example", "content-type": "application/json" }, body: "{}" })).status, 403);
+  assert.equal((await fetch(`${at}/api/info`)).status, 200, "the stack's own routes are untouched");
 });

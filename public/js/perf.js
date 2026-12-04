@@ -1,4 +1,5 @@
 /** With ?perf in the URL, each load reports where its time went: in the console, and in window.galleyPerf. */
+import { BASE } from "../shared/lib/base.js";
 import { toast } from "./state.js";
 
 const PERF = new URLSearchParams(location.search).has("perf");
@@ -15,7 +16,7 @@ export function reportLoad(label, started) {
   const rows = performance
     .getEntriesByType("resource")
     .filter((r) => r.startTime >= started && r.name.includes("/api/"))
-    .map((r) => ({ request: new URL(r.name).pathname, ms: Math.round(r.duration), serverMs: serverMs(r, "total"), gitMs: serverMs(r, "git") }));
+    .map((r) => ({ request: new URL(r.name).pathname.slice(BASE.length), ms: Math.round(r.duration), serverMs: serverMs(r, "total"), gitMs: serverMs(r, "git") }));
   for (const m of performance.getEntriesByName("galley:render-files", "measure").filter((m) => m.startTime >= started)) {
     rows.push({ request: "render files", ms: Math.round(m.duration), serverMs: 0, gitMs: 0 });
   }
