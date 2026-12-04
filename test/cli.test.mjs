@@ -7,6 +7,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { branchDiff } from "../lib/branch-diff.mjs";
 import { openRepo } from "../lib/repo.mjs";
+import { liveWaiters } from "../lib/registry.mjs";
 import { loadStack } from "../lib/stack.mjs";
 import { openStore, STACK_SNAPSHOT } from "../lib/store.mjs";
 import { until } from "./helpers/browser.mjs";
@@ -202,6 +203,20 @@ test("wait returns at once when something waits, wakes on a new comment, and tim
   assert.match(out, new RegExp(`#${id} open · waiting on agent`));
   assert.ok(Date.now() - started < 2000, `woke after ${Date.now() - started} ms`);
   assert.equal(ctx.cli("wait", "--timeout", "1s").status, 0, "a thread still waiting returns at once");
+});
+
+test("a wait announces its repo and the checked-out branch while it waits, and withdraws when it returns", async () => {
+  const ctx = setup();
+  const waiting = ctx.cliInBackground("wait", "--timeout", "20s");
+  await until(() => waiting.output().includes("waiting for comments"), { what: "wait to start" });
+  const top = fs.realpathSync(ctx.repo.dir);
+  assert.deepEqual(
+    liveWaiters(ctx.home).map((w) => [w.view, w.scope, w.branches, w.author]),
+    [["diff", [top], ["feat/b"], "spec-agent"]],
+  );
+  await humanComment(ctx, { entry: "feat/a", path: "src/app.js", startLine: 2, body: "Heard?" });
+  await waiting.done;
+  assert.deepEqual(liveWaiters(ctx.home), []);
 });
 
 test("wait --after skips threads with nothing newer, so a thread left waiting does not wake it", async () => {

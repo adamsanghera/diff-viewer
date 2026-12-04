@@ -5,7 +5,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { register } from "../../lib/registry.mjs";
+import { liveWaiters, register } from "../../lib/registry.mjs";
 import { startServer } from "../../lib/docs/server.mjs";
 import { openStore } from "../../lib/docs/store.mjs";
 
@@ -135,6 +135,21 @@ test("wait returns at once when something already waits on the agent", async () 
   assert.equal(res.status, 0, res.err);
   assert.match(res.out, new RegExp(`#${id} open · waiting on agent[\\s\\S]*Block in v1, line 1`));
   assert.doesNotMatch(res.out, /waiting for comments/);
+});
+
+test("a wait announces the absolute paths it covers while it waits, and withdraws when it returns", async () => {
+  const doc = await writeDoc("wait-announce.md", "Listened to.\n");
+  const waiting = await startWaiting(doc, "--timeout", "20s");
+  try {
+    assert.deepEqual(
+      liveWaiters(env.MDVIEW_HOME).map((w) => [w.view, w.scope, w.author]),
+      [["docs", [await fs.realpath(path.join(dir, doc))], "spec-agent"]],
+    );
+  } finally {
+    mdview("add", doc, "--human", "--line", "1", "-m", "Heard?");
+    await waiting.done;
+  }
+  assert.deepEqual(liveWaiters(env.MDVIEW_HOME), []);
 });
 
 test("wait wakes within milliseconds of a comment, through a running viewer's doorbell", async () => {
