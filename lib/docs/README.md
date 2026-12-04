@@ -24,7 +24,7 @@ mdview --root docs docs/a/b.md     # serves all of docs/, starting at a/b.md
 mdview --port 5000 --no-open       # first port to try, and no browser tab
 ```
 
-The sidebar and links reach only files under the root. A link that climbs above it shows dotted, and clicking it says to restart with a wider `--root`.
+The sidebar and links reach only files under the root. A link that climbs above it shows dotted, and clicking it says to restart with a wider `--root`. The sidebar leaves out hidden folders and files (`.foo`) until you turn on the **.\*** toggle beside the filter; it never lists `.git` or `.venv`.
 
 | Key | Does |
 |---|---|

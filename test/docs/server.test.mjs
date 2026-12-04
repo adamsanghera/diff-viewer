@@ -119,6 +119,17 @@ test("the tree lists Markdown files under the root", async () => {
   assert.deepEqual([...res.files].sort(), ["README.md", "notes/draft.md", "notes/plan.md"]);
 });
 
+test("the tree lists hidden folders' docs only when asked", async () => {
+  await fs.mkdir(path.join(dir, ".scratch"), { recursive: true });
+  await fs.writeFile(path.join(dir, ".scratch", "spec.md"), "# Spec\n");
+  try {
+    assert.ok(!JSON.parse((await get("/docs/api/tree")).body).files.includes(".scratch/spec.md"));
+    assert.ok(JSON.parse((await get("/docs/api/tree?hidden=1")).body).files.includes(".scratch/spec.md"));
+  } finally {
+    await fs.rm(path.join(dir, ".scratch"), { recursive: true });
+  }
+});
+
 test("the docs-only server serves the pages' fonts, and nothing else under /fonts/", async () => {
   const font = await get("/fonts/inter/inter-latin-wght-normal.woff2");
   assert.equal(font.status, 200);

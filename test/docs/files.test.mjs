@@ -27,7 +27,7 @@ test("resolveInRoot refuses paths that leave the root", () => {
 
 test("listMarkdown sorts numerically and skips hidden and dependency folders", async () => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "mdview-"));
-  const files = ["10-later.md", "2-sooner.md", "notes/a.md", "image.png", ".hidden/x.md", "node_modules/pkg/README.md"];
+  const files = ["10-later.md", "2-sooner.md", "notes/a.md", "image.png", ".hidden/x.md", ".notes.md", "node_modules/pkg/README.md", ".git/x.md", ".venv/lib/README.md"];
   for (const file of files) {
     await fs.mkdir(path.dirname(path.join(dir, file)), { recursive: true });
     await fs.writeFile(path.join(dir, file), "# x\n");
@@ -36,6 +36,11 @@ test("listMarkdown sorts numerically and skips hidden and dependency folders", a
   const listed = await listMarkdown(dir);
 
   assert.deepEqual(listed, ["2-sooner.md", "10-later.md", "notes/a.md"]);
+  assert.deepEqual(
+    await listMarkdown(dir, { hidden: true }),
+    ["2-sooner.md", "10-later.md", "notes/a.md", ".hidden/x.md", ".notes.md"],
+    "asked for, hidden entries come after the rest of their folder, but never .git or .venv",
+  );
 });
 
 test("pickIndex prefers a conventional index name, then the first Markdown file", async () => {

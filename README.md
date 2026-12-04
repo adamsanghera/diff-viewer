@@ -103,7 +103,7 @@ galley docs --port 5000 --no-open      # first port to try, and no browser tab
 | `f` | show or hide the file list |
 | ⌘⇧M | comment on the selected text |
 
-**Rendering.** GitHub-flavored Markdown: tables, task lists, footnotes and syntax-highlighted code. Relative links between docs open in the viewer, with images served alongside. The sidebar and links reach only files under the root; a link that climbs above it shows dotted.
+**Rendering.** GitHub-flavored Markdown: tables, task lists, footnotes and syntax-highlighted code. Relative links between docs open in the viewer, with images served alongside. The sidebar and links reach only files under the root; a link that climbs above it shows dotted. The **.\*** toggle beside the filter adds hidden folders like `.github`.
 
 **Toggles.** A bullet that starts with `> ` folds away the rest of its item until you open it, nested bullets and toggles included. On GitHub it reads as a quote with its text under it, and a raw `<details>` block works the same way.
 

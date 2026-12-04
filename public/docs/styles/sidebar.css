@@ -1,4 +1,7 @@
-.filter-wrap { position: relative; margin: 0 2px 12px; }
+.filter-row { display: flex; align-items: center; gap: 4px; margin: 0 2px 12px; }
+.filter-wrap { position: relative; flex: 1; }
+#toggle-hidden { flex: none; font: 600 var(--text-sm) var(--mono); }
+#toggle-hidden[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
 #filter {
   width: 100%;
   height: 32px;

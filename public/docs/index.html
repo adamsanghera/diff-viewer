@@ -52,9 +52,12 @@
   </header>
   <div class="layout">
     <aside class="sidebar" id="sidebar">
-      <div class="filter-wrap">
-        <input id="filter" type="search" placeholder="Filter files" autocomplete="off" spellcheck="false" aria-label="Filter files">
-        <kbd>/</kbd>
+      <div class="filter-row">
+        <div class="filter-wrap">
+          <input id="filter" type="search" placeholder="Filter files" autocomplete="off" spellcheck="false" aria-label="Filter files">
+          <kbd>/</kbd>
+        </div>
+        <button class="icon-btn" id="toggle-hidden" type="button" aria-pressed="false" title="Show hidden folders and files (.foo)" aria-label="Show hidden folders and files">.*</button>
       </div>
       <nav id="tree" aria-label="Files"></nav>
     </aside>

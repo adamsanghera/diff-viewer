@@ -23,6 +23,23 @@ export function toggleSidebar() {
   sidebarHooks.resized();
 }
 
+const showsHidden = () => localStorage.getItem("mdview.hidden") === "shown";
+
+/** The tree's URL: hidden entries (".foo") are listed only while the toggle is on. */
+export const treeUrl = () => `${BASE}/docs/api/tree${showsHidden() ? "?hidden=1" : ""}`;
+
+/** Draws the hidden-entries toggle as the stored choice has it. */
+export function renderHiddenToggle() {
+  $("#toggle-hidden").setAttribute("aria-pressed", String(showsHidden()));
+}
+
+/** Shows or hides hidden folders and files, and remembers the choice. */
+export async function toggleHidden() {
+  localStorage.setItem("mdview.hidden", showsHidden() ? "hidden" : "shown");
+  renderHiddenToggle();
+  await refreshTree();
+}
+
 export function showSidebar() {
   if (NARROW.matches) root.classList.add("sidebar-open");
   else if (root.classList.contains("no-sidebar")) toggleSidebar();
@@ -107,7 +124,7 @@ export function revealActiveFile() {
 
 export async function refreshTree() {
   try {
-    ({ files: state.files, unresolved: state.unresolved = {} } = await getJson(`${BASE}/docs/api/tree`));
+    ({ files: state.files, unresolved: state.unresolved = {} } = await getJson(treeUrl()));
     renderTree();
   } catch {
     // The server may be restarting. The next focus or change retries.

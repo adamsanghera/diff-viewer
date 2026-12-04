@@ -438,3 +438,21 @@ test("a field group has one Submit, off until every field has text, which keeps 
   await page.goto(await page.eval(() => location.href));
   await page.waitFor(() => document.querySelector('.field[data-field="risk"] .field-answer')?.value === "Some.", { what: "the saved answer after a reload" });
 });
+
+test("the .* toggle shows hidden folders in the file list, and the choice survives a reload", { skip: chromeMissing }, async (t) => {
+  const { page } = await setup(t, { files: { "plan.md": PLAN, ".scratch/spec.md": "# Spec\n" } });
+  const listed = () => page.eval(() => [...document.querySelectorAll("#tree .file")].map((f) => f.dataset.path));
+  await page.waitFor(() => document.querySelector('#tree .file[data-path="plan.md"]'), { what: "the file list" });
+  assert.deepEqual(await listed(), ["plan.md"]);
+  assert.equal(await page.eval(() => document.querySelector("#toggle-hidden").getAttribute("aria-pressed")), "false");
+
+  await click(page, "#toggle-hidden");
+  await page.waitFor(() => [...document.querySelectorAll("#tree .dir-label .name")].some((n) => n.textContent === ".scratch"), { what: "the hidden folder" });
+  assert.equal(await page.eval(() => document.querySelector("#toggle-hidden").getAttribute("aria-pressed")), "true");
+
+  await page.goto(await page.eval(() => location.href));
+  await page.waitFor(() => [...document.querySelectorAll("#tree .dir-label .name")].some((n) => n.textContent === ".scratch"), { what: "the hidden folder after a reload" });
+  await click(page, "#toggle-hidden");
+  await page.waitFor(() => ![...document.querySelectorAll("#tree .dir-label .name")].some((n) => n.textContent === ".scratch"), { what: "the hidden folder to go" });
+  await page.eval(() => localStorage.removeItem("mdview.hidden"));
+});

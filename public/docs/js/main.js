@@ -17,7 +17,7 @@ import { encodePath, relFromPathname, versionFromSearch } from "./lib/paths.js";
 import { watchNavigation } from "./nav.js";
 import { scheduleScrollUpdate, updateScroll } from "./scroll.js";
 import { watchShortcuts } from "./shortcuts.js";
-import { refreshTree, renderTree, sidebarHooks, toggleSidebar } from "./sidebar.js";
+import { refreshTree, renderHiddenToggle, renderTree, sidebarHooks, toggleHidden, toggleSidebar, treeUrl } from "./sidebar.js";
 import { state } from "./state.js";
 import { layoutTables, scheduleTableLayout } from "./tables.js";
 import { applyTheme, cycleTheme, PREFERS_DARK } from "./theme.js";
@@ -49,6 +49,8 @@ async function init() {
   $("#theme").addEventListener("click", cycleTheme);
   $("#toggle-sidebar").addEventListener("click", toggleSidebar);
   $("#filter").addEventListener("input", renderTree);
+  renderHiddenToggle();
+  $("#toggle-hidden").addEventListener("click", toggleHidden);
   $("#crumbs").addEventListener("click", async () => {
     if (state.doc && (await copyText(state.doc.abs))) toast(`Copied ${state.doc.abs}`);
   });
@@ -68,7 +70,7 @@ async function init() {
   setInterval(renderMeta, 30_000);
 
   try {
-    const [info, tree] = await Promise.all([getJson(`${BASE}/docs/api/info`), getJson(`${BASE}/docs/api/tree`)]);
+    const [info, tree] = await Promise.all([getJson(`${BASE}/docs/api/info`), getJson(treeUrl())]);
     state.info = info;
     ({ files: state.files, unresolved: state.unresolved = {} } = tree);
     // On a repo's viewer, the docs link back to its stack.
