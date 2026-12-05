@@ -250,3 +250,44 @@ test("tracing a card leaves only its chain on the kanban, while the graph keeps 
     started.server.close();
   }
 });
+
+test("the home page lists projects first, then what waits on you grouped by project, a permission prompt's group first", async () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "galley-grouped-"));
+  const repo = makeRepo();
+  repo.commit("first", { "README.md": "# Repo\n" });
+  repo.git("checkout", "-q", "-b", "feat/a");
+  repo.commit("a", { "src/app.js": "const a = 1;\n" });
+  fs.mkdirSync(path.join(repo.dir, ".adam", "plan"), { recursive: true });
+  const spec = path.join(repo.dir, ".adam", "plan", "spec.md");
+  fs.writeFileSync(spec, "# Spec\n\nShip it.\n");
+  rememberWorktree(home, await openRepo(repo.dir));
+  const store = await openStore(home);
+  const opened = await openRepo(repo.dir);
+  const entry = (await loadStack(opened, { entry: "feat/a" })).entries.find((e) => e.id === "feat/a");
+  const { patch } = await branchDiff(opened, entry);
+  store.createThread({ repo: opened.commonDir, entry: "feat/a", snapshot: { base: entry.base, head: entry.head, patch }, kind: "lines", path: "src/app.js", side: "new", startLine: 1, endLine: 1, body: "Why?", author: { name: "agent", kind: "agent" } });
+  const docsStore = await openDocsStore(home);
+  const real = fs.realpathSync(spec);
+  docsStore.createThread({ file: real, content: fs.readFileSync(real, "utf8"), line: 3, body: "When?", author: { name: "agent", kind: "agent" } });
+  const boards = await openBoardStore(home);
+  const agent = { name: "agent", kind: "agent", session: "s" };
+  const { key } = boards.init({ worktree: repo.dir, feat: "plan", board: { ...emptyBoard("Plan"), items: [card(1)] }, author: agent });
+  boards.ask(key, "1", "merge it", agent);
+  const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), "galley-grouped-elsewhere-"));
+  const { key: other } = boards.init({ worktree: elsewhere, feat: "side", board: { ...emptyBoard("Side"), items: [card(1)] }, author: agent });
+  boards.ask(other, "1", "log in", agent);
+  recordHookEvent(home, { session_id: "stuck", hook_event_name: "PermissionRequest", cwd: elsewhere, tool_name: "Bash" }, { pid: process.pid });
+  const started = await startServer({ home, port: 0, store, docsStore, boards });
+  try {
+    const main = await (await fetch(`${started.origin}/?main`)).text();
+    assert.ok(main.indexOf("<h2>Projects</h2>") < main.indexOf("<h2>Waiting on you"), "projects come first");
+    const groups = [...main.matchAll(/<div class="waiting-group"><h3><a href="\/p\/(\w+)\/">\w+<\/a> <span class="count">(\d+)<\/span><\/h3>([\s\S]*?)<\/ol><\/div>/g)].map((m) => [m[1], Number(m[2]), [...m[3].matchAll(/<span class="kind">(\w+)<\/span>/g)].map((k) => k[1])]);
+    assert.deepEqual(groups, [
+      ["side", 2, ["allow", "ask"]],
+      ["plan", 3, ["ask", "review", "doc"]],
+    ]);
+  } finally {
+    started.server.closeAllConnections();
+    started.server.close();
+  }
+});

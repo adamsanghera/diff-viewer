@@ -86,7 +86,10 @@ h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: 
 
 /* The home page. */
 .waiting-list { list-style: none; margin: 0; padding: 0; }
-.waiting { display: grid; grid-template-columns: 18px minmax(140px, 1.2fr) 50px minmax(200px, 3fr) minmax(120px, 2fr) 60px; gap: 10px; align-items: baseline; padding: 6px 12px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-lg); margin-bottom: 4px; }
+.waiting-group { margin-bottom: 12px; }
+.waiting-group h3 { font-size: 13px; margin: 0 0 4px; display: flex; gap: 6px; align-items: baseline; }
+.waiting-group h3 .count { color: var(--text-soft); font-weight: 400; }
+.waiting { display: grid; grid-template-columns: 18px 50px minmax(200px, 3fr) minmax(120px, 2fr) 60px; gap: 10px; align-items: baseline; padding: 6px 12px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-lg); margin-bottom: 4px; }
 .waiting.listening { border-color: var(--accent); }
 .waiting .ear { color: var(--accent); }
 .waiting.unheard .ear { color: var(--text-soft); }
