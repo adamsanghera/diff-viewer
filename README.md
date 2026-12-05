@@ -141,6 +141,10 @@ The session that ran `init` owns the board, and only it writes; subagents never 
 
 `galley link` prints the link to any page, so agents never build one: the board, `--card 6a`, `--branch <b>`, `--doc <path>`, or `--thread <id>`, which opens wherever that thread sits (`/t/<id>` does the same).
 
+### Keeping the server up
+
+One process serves every worktree, so the terminal that started it holds every project's pages. `galley launchd install` writes a macOS launch agent that runs `galley serve` at login and starts it again whenever it exits, and `galley launchd uninstall` removes it. `galley serve` waits for a server already running to exit before it takes over.
+
 ### Session states
 
 `galley hook install` prints the Claude Code settings that run `bin/galley-hook.mjs` on its hook events. The hook records each session's state in `~/.galley/sessions/`: working, waiting for you to allow a tool, or stopped. It reads no transcripts. Merge the printed `hooks` into `~/.claude/settings.json`.
