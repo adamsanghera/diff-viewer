@@ -148,7 +148,7 @@ test("the home page puts a session's permission prompt first, and picks out a se
   }
 });
 
-test("review threads are listed once per repo, a doc gone from disk doesn't break the page, and /t/ finds an ask's card", async () => {
+test("review threads are listed once per repo, threads on a deleted branch or doc are left out, and /t/ finds an ask's card", async () => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "galley-once-"));
   const repo = makeRepo();
   repo.commit("first", { "README.md": "# Repo\n" });
@@ -163,6 +163,10 @@ test("review threads are listed once per repo, a doc gone from disk doesn't brea
   const entry = (await loadStack(opened, { entry: "feat/a" })).entries.find((e) => e.id === "feat/a");
   const { patch } = await branchDiff(opened, entry);
   store.createThread({ repo: opened.commonDir, entry: "feat/a", snapshot: { base: entry.base, head: entry.head, patch }, kind: "lines", path: "src/app.js", side: "new", startLine: 1, endLine: 1, body: "Why 1?", author: { name: "agent", kind: "agent" } });
+  // A branch that merged and was deleted keeps its threads in the store.
+  repo.git("branch", "-q", "merged/old", "feat/a");
+  store.createThread({ repo: opened.commonDir, entry: "merged/old", snapshot: { base: entry.base, head: entry.head, patch }, kind: "lines", path: "src/app.js", side: "new", startLine: 1, endLine: 1, body: "Old?", author: { name: "agent", kind: "agent" } });
+  repo.git("branch", "-q", "-D", "merged/old");
   const docsStore = await openDocsStore(home);
   const gone = fs.realpathSync(path.join(repo.dir, "gone.md"));
   docsStore.createThread({ file: gone, content: fs.readFileSync(gone, "utf8"), line: 3, body: "Still?", author: { name: "agent", kind: "agent" } });
@@ -178,7 +182,8 @@ test("review threads are listed once per repo, a doc gone from disk doesn't brea
     assert.equal(res.status, 200);
     const main = await res.text();
     assert.equal([...main.matchAll(/thread on feat\/a/g)].length, 1, "one row, not one per worktree");
-    assert.match(main, /1 thread on gone\.md/);
+    assert.doesNotMatch(main, /merged\/old/, "its branch is gone, so there's nothing to open");
+    assert.doesNotMatch(main, /gone\.md/, "the doc is gone too");
     assert.equal((await fetch(`${started.origin}/t/${ask}`, { redirect: "manual" })).headers.get("location"), "/p/plan/card/6a");
   } finally {
     withdraw();
