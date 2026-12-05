@@ -4,10 +4,17 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { emptyBoard } from "../../lib/board/model.mjs";
+import { branchDiff } from "../../lib/branch-diff.mjs";
+import { openStore as openDocsStore } from "../../lib/docs/store.mjs";
+import { loadStack } from "../../lib/stack.mjs";
 import { ago, doneToday, namesOf } from "../../lib/board/pages.mjs";
 import { renderBoard } from "../../lib/board/render.mjs";
 import { openBoardStore } from "../../lib/board/store.mjs";
 import { registerWaiter } from "../../lib/registry.mjs";
+import { openRepo } from "../../lib/repo.mjs";
+import { recordHookEvent } from "../../lib/sessions.mjs";
+import { rememberWorktree } from "../../lib/worktrees.mjs";
+import { makeRepo } from "../helpers/repo.mjs";
 import { startServer } from "../../lib/server.mjs";
 import { openStore } from "../../lib/store.mjs";
 
@@ -103,6 +110,75 @@ test("the home page lists what waits on the human, listening first, and an ask's
     assert.equal((await post({ origin: started.origin, "content-type": "application/json" }, JSON.stringify({ note: "applied" }))).status, 200);
     assert.deepEqual((await rows()).map((r) => r[2]), ["log in to aws"]);
     assert.equal(boards.asks(one)[0].answer, "applied");
+  } finally {
+    withdraw();
+    started.server.closeAllConnections();
+    started.server.close();
+  }
+});
+
+test("the home page puts a session's permission prompt first, and picks out a session that stopped without asking", async () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "galley-home-sessions-"));
+  const repo = makeRepo();
+  repo.commit("first", { "README.md": "# Repo\n" });
+  const { name } = rememberWorktree(home, await openRepo(repo.dir));
+  const boards = await openBoardStore(home);
+  const agent = { name: "agent", kind: "agent", session: "s" };
+  const { key } = boards.init({ worktree: repo.dir, feat: "plan", board: { ...emptyBoard("Plan"), items: [card(1)] }, author: agent });
+  boards.ask(key, "1", "merge it", agent);
+  recordHookEvent(home, { session_id: "asking", hook_event_name: "PermissionRequest", cwd: repo.dir, tool_name: "Bash" }, { pid: process.pid });
+  const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), "galley-elsewhere-"));
+  recordHookEvent(home, { session_id: "quiet", hook_event_name: "Stop", cwd: elsewhere }, { pid: process.pid });
+  // Through a symlink, as /tmp is on macOS: it still counts as inside the worktree.
+  const link = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "galley-link-")), "repo");
+  fs.symlinkSync(repo.dir, link);
+  recordHookEvent(home, { session_id: "asked", hook_event_name: "Stop", cwd: link }, { pid: process.pid });
+  const started = await startServer({ home, port: 0, store: await openStore(home), boards });
+  try {
+    const main = await (await fetch(`${started.origin}/?main`)).text();
+    const kinds = [...main.matchAll(/<li class="waiting \w+">[\s\S]*?<span class="kind">(\w+)<\/span>\s*<a href="([^"]+)">([^<]+)</g)].map((m) => [m[1], m[3]]);
+    assert.deepEqual(kinds, [["allow", "allow Bash in its terminal (or it is running now)"], ["ask", "merge it"]]);
+    assert.match(main, new RegExp(`/w/${name}/view">allow Bash`));
+    const sessions = [...main.matchAll(/<li class="session (\w+)">/g)].map((m) => m[1]);
+    assert.deepEqual(sessions.sort(), ["idle", "permission", "silent"], "the quiet one has no wait and no ask; the other idle one has an open ask in its worktree");
+  } finally {
+    started.server.closeAllConnections();
+    started.server.close();
+  }
+});
+
+test("review threads are listed once per repo, a doc gone from disk doesn't break the page, and /t/ finds an ask's card", async () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "galley-once-"));
+  const repo = makeRepo();
+  repo.commit("first", { "README.md": "# Repo\n" });
+  repo.git("checkout", "-q", "-b", "feat/a");
+  repo.commit("a", { "src/app.js": "const a = 1;\n", "gone.md": "# Gone\n\nSoon.\n" });
+  const linked = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "galley-once-linked-")), "other");
+  repo.git("worktree", "add", "-q", "-b", "other", linked);
+  rememberWorktree(home, await openRepo(repo.dir));
+  rememberWorktree(home, await openRepo(linked));
+  const store = await openStore(home);
+  const opened = await openRepo(repo.dir);
+  const entry = (await loadStack(opened, { entry: "feat/a" })).entries.find((e) => e.id === "feat/a");
+  const { patch } = await branchDiff(opened, entry);
+  store.createThread({ repo: opened.commonDir, entry: "feat/a", snapshot: { base: entry.base, head: entry.head, patch }, kind: "lines", path: "src/app.js", side: "new", startLine: 1, endLine: 1, body: "Why 1?", author: { name: "agent", kind: "agent" } });
+  const docsStore = await openDocsStore(home);
+  const gone = fs.realpathSync(path.join(repo.dir, "gone.md"));
+  docsStore.createThread({ file: gone, content: fs.readFileSync(gone, "utf8"), line: 3, body: "Still?", author: { name: "agent", kind: "agent" } });
+  fs.rmSync(gone);
+  const withdraw = registerWaiter(home, { view: "docs", scope: [repo.dir] });
+  const boards = await openBoardStore(home);
+  const agent = { name: "agent", kind: "agent", session: "s" };
+  const { key } = boards.init({ worktree: repo.dir, feat: "plan", board: { ...emptyBoard("Plan"), items: [card(6.5, { label: "6a" })] }, author: agent });
+  const ask = boards.ask(key, "6a", "patch it", agent);
+  const started = await startServer({ home, port: 0, store, docsStore, boards });
+  try {
+    const res = await fetch(`${started.origin}/?main`);
+    assert.equal(res.status, 200);
+    const main = await res.text();
+    assert.equal([...main.matchAll(/thread on feat\/a/g)].length, 1, "one row, not one per worktree");
+    assert.match(main, /1 thread on gone\.md/);
+    assert.equal((await fetch(`${started.origin}/t/${ask}`, { redirect: "manual" })).headers.get("location"), "/p/plan/card/6a");
   } finally {
     withdraw();
     started.server.closeAllConnections();
