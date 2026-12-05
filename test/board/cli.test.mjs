@@ -1,10 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { openBoardStore } from "../../lib/board/store.mjs";
+import { liveWaiters } from "../../lib/registry.mjs";
+import { until } from "../helpers/browser.mjs";
 import { makeRepo } from "../helpers/repo.mjs";
 
 const BIN = fileURLToPath(new URL("../../bin/galley.mjs", import.meta.url));
@@ -86,4 +89,42 @@ test("malformed commands exit 2", () => {
   assert.equal(board("s1", "set").status, 2);
   assert.equal(board("s1", "add").status, 2);
   assert.equal(board("s1", "set", "1", "--pr", "twelve").status, 2);
+});
+
+test("ask puts an ask on a card, and wait returns once the human marks it done", async () => {
+  const { home, repo, board } = setup();
+  board("s1", "init");
+  board("s1", "add", "--title", "Merge it", "--label", "m");
+  const asked = board("s1", "ask", "m", "merge #816 once CI is green");
+  assert.match(asked.out, /Asked on card m \(#(\d+)\)/);
+  const id = Number(/#(\d+)\)/.exec(asked.out)[1]);
+  const after = /--after (\d+)/.exec(asked.out)[1];
+  assert.match(board("s1", "show").out, /m\. Merge it\n {6}ask #\d+, waiting on the human: merge #816 once CI is green/);
+
+  const env = { ...process.env, GALLEY_HOME: home, GALLEY_SESSION: "s1", GALLEY_AUTHOR: "agent s1" };
+  const waiting = spawn(process.execPath, ["--disable-warning=ExperimentalWarning", BIN, "board", "wait", "--after", after, "--timeout", "20s"], { cwd: repo.dir, env });
+  let out = "";
+  waiting.stdout.on("data", (chunk) => (out += chunk));
+  await until(() => out.includes("waiting for answers"), { what: "the wait to start" });
+  assert.deepEqual(liveWaiters(home).map((w) => [w.view, w.scope]), [["board", [repo.dir]]]);
+  const store = await openBoardStore(home);
+  store.done(id, { name: "adam", kind: "human" }, "merged");
+  store.close();
+  const status = await new Promise((resolve) => waiting.on("close", resolve));
+  assert.equal(status, 0, out);
+  assert.match(out, new RegExp(`#${id} on card m \\(done\\): merge #816 once CI is green\\n {4}merged\\nNext: galley board wait --after \\d+`));
+  assert.deepEqual(liveWaiters(home), []);
+  assert.equal(board("s1", "wait", "--after", /--after (\d+)\n$/.exec(out)[1], "--timeout", "1s").status, 3, "nothing newer: it times out");
+});
+
+test("a bare wait waits for answers from now on, not ones already given", async () => {
+  const { home, board } = setup();
+  board("s1", "init");
+  board("s1", "add", "--title", "Merge it");
+  const id = Number(/#(\d+)\)/.exec(board("s1", "ask", "1", "merge it").out)[1]);
+  const store = await openBoardStore(home);
+  store.done(id, { name: "adam", kind: "human" }, "merged");
+  store.close();
+  assert.equal(board("s1", "wait", "--timeout", "1s").status, 3);
+  assert.equal(board("s1", "wait", "--after", "0", "--timeout", "1s").status, 0, "an explicit cursor still sees it");
 });

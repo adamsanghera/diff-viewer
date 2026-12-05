@@ -7,6 +7,7 @@ import { emptyBoard } from "../../lib/board/model.mjs";
 import { ago, doneToday, namesOf } from "../../lib/board/pages.mjs";
 import { renderBoard } from "../../lib/board/render.mjs";
 import { openBoardStore } from "../../lib/board/store.mjs";
+import { registerWaiter } from "../../lib/registry.mjs";
 import { startServer } from "../../lib/server.mjs";
 import { openStore } from "../../lib/store.mjs";
 
@@ -74,6 +75,36 @@ test("the server's root is the home page, and each project's board is at /p/<nam
     assert.equal((await get("/p/plan/card/99")).status, 404);
     assert.equal((await get("/p/elsewhere/")).status, 404);
   } finally {
+    started.server.closeAllConnections();
+    started.server.close();
+  }
+});
+
+test("the home page lists what waits on the human, listening first, and an ask's Done from the page answers it", async () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "galley-waiting-"));
+  const worktree = fs.mkdtempSync(path.join(os.tmpdir(), "galley-waiting-wt-"));
+  const boards = await openBoardStore(home);
+  const agent = { name: "agent", kind: "agent", session: "s" };
+  const { key: one } = boards.init({ worktree, feat: "one", board: { ...emptyBoard("One"), items: [card(1)] }, author: agent });
+  const { key: two } = boards.init({ worktree, feat: "two", board: { ...emptyBoard("Two"), items: [card(1)] }, author: agent });
+  const first = boards.ask(one, "1", "run the apply", agent);
+  boards.ask(two, "1", "log in to aws", agent);
+  const withdraw = registerWaiter(home, { view: "board", scope: [worktree], project: two });
+  const started = await startServer({ home, port: 0, store: await openStore(home), boards });
+  try {
+    const rows = async () => [...(await (await fetch(`${started.origin}/?main`)).text()).matchAll(/<li class="waiting (\w+)">[\s\S]*?<a href="([^"]+)">([^<]+)<\/a>/g)].map((m) => [m[1], m[2], m[3]]);
+    assert.deepEqual(await rows(), [
+      ["listening", "/p/two/card/1", "log in to aws"],
+      ["unheard", "/p/one/card/1", "run the apply"],
+    ]);
+    const post = (headers, body) => fetch(`${started.origin}/api/asks/${first}/done`, { method: "POST", headers, body });
+    assert.equal((await post({ origin: "http://evil.example", "content-type": "application/json" }, "{}")).status, 403);
+    assert.equal((await post({ origin: started.origin, "content-type": "text/plain" }, "{}")).status, 415);
+    assert.equal((await post({ origin: started.origin, "content-type": "application/json" }, JSON.stringify({ note: "applied" }))).status, 200);
+    assert.deepEqual((await rows()).map((r) => r[2]), ["log in to aws"]);
+    assert.equal(boards.asks(one)[0].answer, "applied");
+  } finally {
+    withdraw();
     started.server.closeAllConnections();
     started.server.close();
   }

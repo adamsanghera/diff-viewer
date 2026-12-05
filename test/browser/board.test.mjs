@@ -51,3 +51,56 @@ test("a board page traces a card's chain from a link, and follows the board as i
     started.server.close();
   }
 });
+
+test("Done on an ask's card answers it with the note, and the card lets go of it", options, async () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "galley-board-done-"));
+  const boards = await openBoardStore(home);
+  const author = { name: "agent s1", kind: "agent", session: "s1" };
+  const { key } = boards.init({ worktree: home, feat: "plan", board: REFERENCE, author });
+  const id = boards.ask(key, "2a", "patch the state by hand", author);
+  const started = await startServer({ home, port: 0, store: await openStore(home), boards });
+  try {
+    const page = await (await chrome()).open(`${started.origin}/p/plan/card/2a`);
+    assert.equal(await page.eval(() => document.querySelectorAll("circle.ask-dot").length), 1);
+    await page.eval(() => {
+      const form = document.querySelector("form.ask-done");
+      form.elements.note.value = "patched, serial 34";
+      form.requestSubmit();
+    });
+    await until(() => page.eval(() => !document.querySelector("form.ask-done")), { what: "the ask to leave the card" });
+    assert.equal(boards.asks(key)[0].answer, "patched, serial 34");
+    assert.equal(boards.asks(key)[0].status, "resolved");
+    assert.equal(boards.asks(key)[0].id, id);
+    assert.deepEqual(page.errors, []);
+  } finally {
+    started.server.closeAllConnections();
+    started.server.close();
+  }
+});
+
+test("a note being typed into an ask survives the board changing under it", options, async () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "galley-board-typing-"));
+  const boards = await openBoardStore(home);
+  const author = { name: "agent s1", kind: "agent", session: "s1" };
+  const { key } = boards.init({ worktree: home, feat: "plan", board: REFERENCE, author });
+  boards.ask(key, "2a", "patch the state by hand", author);
+  const started = await startServer({ home, port: 0, store: await openStore(home), boards });
+  try {
+    const page = await (await chrome()).open(`${started.origin}/p/plan/`);
+    await page.eval(() => {
+      const input = document.querySelector("form.ask-done input");
+      input.focus();
+      input.value = "half a no";
+    });
+    const next = structuredClone(REFERENCE);
+    next.items.find((i) => i.id === 7).status = "merged";
+    boards.write(key, next, author);
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    assert.equal(await page.eval(() => document.querySelector("form.ask-done input").value), "half a no");
+    await page.eval(() => document.activeElement.blur());
+    await until(() => page.eval(() => document.querySelector(".muted")?.textContent.includes("v2")), { what: "the page to catch up once the note lost focus" });
+  } finally {
+    started.server.closeAllConnections();
+    started.server.close();
+  }
+});

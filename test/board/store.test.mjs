@@ -45,3 +45,19 @@ test("only the owner writes, until another session takes the board over", async 
   assert.throws(() => store.write(key, addCard(board, { title: "Late" }), OWNER), /Session s2 owns this board/);
   assert.throws(() => store.takeOver(key, { name: "agent", kind: "agent", session: null }), /needs a session id/);
 });
+
+test("an ask pins to a card, waits on the human, and done answers and resolves it in one write", async () => {
+  const { store, key } = await fresh();
+  store.write(key, addCard(store.latest(key).board, { title: "Merge it", label: "m" }), OWNER);
+  assert.throws(() => store.ask(key, "m", "merge #816", OTHER), /Session s1 owns this board/);
+  assert.throws(() => store.ask(key, "zz", "merge", OWNER), /No card zz/);
+  const id = store.ask(key, "m", "merge #816 once CI is green", OWNER);
+  const cursor = store.cursor(key);
+  assert.deepEqual(store.asks(key, { open: true }).map((a) => [a.id, a.card, a.action, a.waitingOn, a.answer]), [[id, "m", "merge #816 once CI is green", "human", null]]);
+  assert.deepEqual(store.answeredSince(key, cursor), []);
+  assert.throws(() => store.done(id, OWNER), /Only the human/);
+  store.done(id, { name: "adam", kind: "human" }, "merged, CI was green");
+  assert.deepEqual(store.asks(key, { open: true }), []);
+  const [answered] = store.answeredSince(key, cursor);
+  assert.deepEqual([answered.id, answered.status, answered.answer], [id, "resolved", "merged, CI was green"]);
+});
