@@ -6,6 +6,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { analyze, layout } from "../../lib/board/render.mjs";
 import { openBoardStore } from "../../lib/board/store.mjs";
+import { openStore as openDocsStore } from "../../lib/docs/store.mjs";
 import { startServer } from "../../lib/server.mjs";
 import { openStore } from "../../lib/store.mjs";
 import { chromeMissing, sharedChrome, until } from "../helpers/browser.mjs";
@@ -99,6 +100,31 @@ test("a note being typed into an ask survives the board changing under it", opti
     assert.equal(await page.eval(() => document.querySelector("form.ask-done input").value), "half a no");
     await page.eval(() => document.activeElement.blur());
     await until(() => page.eval(() => document.querySelector(".muted")?.textContent.includes("v2")), { what: "the page to catch up once the note lost focus" });
+  } finally {
+    started.server.closeAllConnections();
+    started.server.close();
+  }
+});
+
+test("a project's docs page renders under its project's path, with its own folder in the sidebar", options, async () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "galley-project-docs-page-"));
+  const folder = path.join(home, "work", ".adam", "plan");
+  fs.mkdirSync(folder, { recursive: true });
+  fs.writeFileSync(path.join(folder, "spec.md"), "# Spec\n\nSee [the notes](notes.md).\n");
+  fs.writeFileSync(path.join(folder, "notes.md"), "# Notes\n\nNoted.\n");
+  const boards = await openBoardStore(home);
+  boards.init({ worktree: path.join(home, "work"), feat: "plan", board: REFERENCE, author: { name: "agent", kind: "agent", session: "s1" } });
+  const started = await startServer({ home, port: 0, store: await openStore(home), docsStore: await openDocsStore(home), boards });
+  try {
+    const page = await (await chrome()).open(`${started.origin}/p/plan/docs/view/spec.md`);
+    await page.waitFor(() => document.querySelector("#doc h1")?.textContent.endsWith("Spec"), { what: "the spec rendered" });
+    const seen = await page.eval(() => ({
+      files: [...document.querySelectorAll("#tree a")].map((a) => a.getAttribute("href")).sort(),
+      link: document.querySelector("#doc a[href*='notes']")?.getAttribute("href"),
+    }));
+    assert.deepEqual(seen.files, ["/p/plan/docs/view/notes.md", "/p/plan/docs/view/spec.md"]);
+    assert.equal(seen.link, "/p/plan/docs/view/notes.md");
+    assert.deepEqual(page.errors, []);
   } finally {
     started.server.closeAllConnections();
     started.server.close();

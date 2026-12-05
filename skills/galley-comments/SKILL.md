@@ -85,6 +85,12 @@ The board is never in the repo: change it only with `galley board`.
   Its history is what the human reads back afterwards.
 - `galley board show` reads it, and `galley board take-over` makes this
   session the owner when you pick up another session's work.
+- The project's docs are its document root, `.adam/<feat>/` by default
+  (`galley board init --docs <dir>` for another), and the human reads them
+  on the project's own docs page. `galley docs --project <project> <file>`
+  prints that link from anywhere (a relative file is read from the
+  project's document root), and `galley link --doc <path>` does the same
+  from the worktree.
 
 ## Every turn ends asking for forward progress
 

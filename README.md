@@ -139,6 +139,8 @@ galley board take-over                      # this session owns the board now
 
 The session that ran `init` owns the board, and only it writes; subagents never do. Every turn an agent ends should leave a wait or an ask behind: a session that stops with neither shows in red on the home page.
 
+Each project has a document root, `.adam/<feat>/` unless `galley board init --docs <dir>` names another, and its docs are served at `/p/<project>/docs/` with that folder in the sidebar. `galley docs` on a file there, `galley docs --project <name> <file>` from anywhere, and `galley link --doc` open it in its project; a doc outside every project's root opens in its worktree's docs.
+
 `galley link` prints the link to any page, so agents never build one: the board, `--card 6a`, `--branch <b>`, `--doc <path>`, or `--thread <id>`, which opens wherever that thread sits (`/t/<id>` does the same).
 
 ### Keeping the server up
