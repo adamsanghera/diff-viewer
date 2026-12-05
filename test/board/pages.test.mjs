@@ -9,7 +9,7 @@ import { openStore as openDocsStore } from "../../lib/docs/store.mjs";
 import { loadStack } from "../../lib/stack.mjs";
 import { namesOf } from "../../lib/board/names.mjs";
 import { ago, doneToday } from "../../lib/board/pages.mjs";
-import { renderBoard } from "../../lib/board/render.mjs";
+import { progressBar, renderBoard } from "../../lib/board/render.mjs";
 import { openBoardStore } from "../../lib/board/store.mjs";
 import { registerWaiter } from "../../lib/registry.mjs";
 import { openRepo } from "../../lib/repo.mjs";
@@ -190,4 +190,9 @@ test("review threads are listed once per repo, threads on a deleted branch or do
     started.server.closeAllConnections();
     started.server.close();
   }
+});
+
+test("the progress bar fills from the left: done first, then nearest to done, with not started as the track", () => {
+  const board = { ...emptyBoard("Plan"), items: [card(1, { status: "merged" }), card(2, { status: "todo" }), card(3, { status: "pr" }), card(4, { status: "doing" })] };
+  assert.deepEqual([...progressBar(board).matchAll(/class="s-(\w+)"/g)].map((m) => m[1]), ["merged", "pr", "doing", "todo"]);
 });
