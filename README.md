@@ -131,6 +131,7 @@ An agent keeps its project's board with `galley board`, run in the worktree. The
 galley board init fix-login                 # the board for .adam/fix-login/, owned by this session
 galley board init --from board.html         # or start from a hand-kept board.html's JSON
 galley board add --title "Account guards" --after 1 --pr 789
+galley board set 3 --status pr --pr 816     # links the card's PR, in the board's repo (origin's, or galley board repo <url>)
 galley board set 2 --status merged
 galley board ask 6a "run the migration" --wait     # shows on the home page until you press Done
 galley board history 6a                     # how one card changed over the board's revisions

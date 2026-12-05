@@ -20,6 +20,7 @@ header h1 { font-size: 20px; margin: 0; }
 header .home { color: var(--text-soft); }
 header .sep { color: var(--text-soft); }
 header nav { display: flex; gap: 12px; margin-left: auto; }
+.open-prs { margin: -4px 0 12px; display: flex; flex-wrap: wrap; gap: 4px 10px; }
 h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-soft); margin: 20px 0 8px; }
 
 /* Status fills: the progress bar's segments, graph cards and kanban columns read them alike. */

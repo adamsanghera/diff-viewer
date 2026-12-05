@@ -128,3 +128,21 @@ test("a bare wait waits for answers from now on, not ones already given", async 
   assert.equal(board("s1", "wait", "--timeout", "1s").status, 3);
   assert.equal(board("s1", "wait", "--after", "0", "--timeout", "1s").status, 0, "an explicit cursor still sees it");
 });
+
+test("init takes the board's repo from origin, a PR set on a card links there, and one with no repo to link says so", () => {
+  const { repo, board } = setup();
+  repo.git("remote", "add", "origin", "git@github.com:acme/widgets.git");
+  board("s1", "init");
+  assert.equal(board("s1", "repo").out, "https://github.com/acme/widgets\n");
+  board("s1", "add", "--title", "Guards");
+  const set = board("s1", "set", "1", "--status", "pr", "--pr", "816");
+  assert.doesNotMatch(set.out, /no repo/);
+  assert.equal(JSON.parse(board("s1", "show", "--json").out).board.repo, "https://github.com/acme/widgets");
+
+  const bare = setup({ feats: ["bare"] });
+  bare.board("s1", "init");
+  bare.board("s1", "add", "--title", "Guards");
+  assert.match(bare.board("s1", "set", "1", "--pr", "7").out, /PR #7 has no repo to link into: galley board repo <url>/);
+  assert.match(bare.board("s1", "repo", "https://github.com/acme/bare").out, /Cards' PRs are in https:\/\/github\.com\/acme\/bare now/);
+  assert.equal(bare.board("s1", "repo", "nonsense").status, 1);
+});

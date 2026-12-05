@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addCard, BoardError, cardChanges, emptyBoard, findCard, updateCard, validate } from "../../lib/board/model.mjs";
+import { addCard, BoardError, cardChanges, emptyBoard, findCard, githubRepoUrl, prUrl, updateCard, validate } from "../../lib/board/model.mjs";
 
 const card = (id, deps = [], extra = {}) => ({ id, title: `Card ${id}`, status: "todo", deps, ...extra });
 const boardOf = (...items) => ({ ...emptyBoard("Plan"), items });
@@ -64,4 +64,14 @@ test("ids that read as numbers count when numbering a new card, and a label can'
   assert.ok(validate(addCard(imported, { title: "Third" })));
   refused(boardOf(card(3, [], { label: "x" }), card(8, [], { label: "3" })), /Card 8's label 3 is card 3's id/);
   assert.ok(validate(boardOf(card(6.5, [], { label: "6a" }))), "a card's label may differ from its own id");
+});
+
+test("a git remote reads as its GitHub repo, and a card's PR links into its own repo or the board's", () => {
+  assert.equal(githubRepoUrl("git@github.com:adamsanghera/galley.git"), "https://github.com/adamsanghera/galley");
+  assert.equal(githubRepoUrl("https://github.com/acme/widgets.git\n"), "https://github.com/acme/widgets");
+  assert.equal(githubRepoUrl("https://github.com/acme/widgets"), "https://github.com/acme/widgets");
+  assert.equal(githubRepoUrl("git@gitlab.com:acme/widgets.git"), null);
+  const board = { ...emptyBoard("Plan", "https://github.com/acme/widgets"), items: [card(1, [], { pr: 12 }), card(2, [], { pr: 3, repo: "https://github.com/acme/other" }), card(3)] };
+  assert.deepEqual(board.items.map((i) => prUrl(board, i)), ["https://github.com/acme/widgets/pull/12", "https://github.com/acme/other/pull/3", null]);
+  refused({ ...board, repo: "javascript:alert(1)" }, /repo must be a repo's https URL/);
 });

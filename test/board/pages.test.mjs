@@ -198,3 +198,19 @@ test("the progress bar fills from the left: done first, then nearest to done, wi
   const board = { ...emptyBoard("Plan"), items: [card(1, { status: "merged" }), card(2, { status: "todo" }), card(3, { status: "pr" }), card(4, { status: "doing" })] };
   assert.deepEqual([...progressBar(board).matchAll(/class="s-(\w+)"/g)].map((m) => m[1]), ["merged", "pr", "doing", "todo"]);
 });
+
+test("a board's page lists its open PRs as links, and leaves out merged ones", async () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "galley-open-prs-"));
+  const boards = await openBoardStore(home);
+  const items = [card(1, { status: "merged", pr: 10 }), card(2, { status: "pr", pr: 11 }), card(3, { status: "doing", pr: 43, repo: "https://github.com/acme/dockerdev" })];
+  boards.init({ worktree: home, feat: "plan", board: { ...emptyBoard("Plan", "https://github.com/acme/widgets"), items }, author: { name: "agent", kind: "agent", session: "s" } });
+  const started = await startServer({ home, port: 0, store: await openStore(home), boards });
+  try {
+    const main = await (await fetch(`${started.origin}/p/plan/?main`)).text();
+    const open = /<p class="open-prs muted">Open PRs: (.*?)<\/p>/.exec(main)[1];
+    assert.equal(open, '<a href="https://github.com/acme/widgets/pull/11">#11</a> <a href="https://github.com/acme/dockerdev/pull/43">dockerdev#43</a>');
+  } finally {
+    started.server.closeAllConnections();
+    started.server.close();
+  }
+});

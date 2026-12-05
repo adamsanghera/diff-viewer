@@ -83,6 +83,13 @@ The board is never in the repo: change it only with `galley board`.
   step a person must do (`--op`). When the plan turns out wrong, change the
   cards: add the step nobody foresaw rather than doing it off the board.
   Its history is what the human reads back afterwards.
+- **Link every PR the moment it opens:** `galley board set <card> --status pr
+  --pr <number>`, adding `--repo <https url>` when the PR is in another repo.
+  The board links each card's PR and lists the open ones at its top, so
+  that is where the human goes to review and merge. A board takes its repo
+  from the worktree's `origin`; when `set` says a PR has no repo to link
+  into, fix it with `galley board repo <url>`. Move the card on as the PR
+  does: `review` while it's in galley, `merged` once it lands.
 - `galley board show` reads it, and `galley board take-over` makes this
   session the owner when you pick up another session's work.
 - The project's docs are its document root, `.adam/<feat>/` by default
