@@ -239,7 +239,7 @@ test("wait --after skips threads with nothing newer, so a thread left waiting do
   assert.match(ctx.cli("list", "--after", "x").err, /--after must be a message id/);
 });
 
-test("review lists what lacks a description, starts one viewer, links the Overview, and waits", async (t) => {
+test("review lists what lacks a description, starts galley's one server, links the Overview, and waits", async (t) => {
   const ctx = setup();
   const env = { ...process.env, GALLEY_HOME: ctx.home, GALLEY_AUTHOR: "spec-agent" };
   const review = (...args) => spawnSync(process.execPath, ["--disable-warning=ExperimentalWarning", BIN, "review", ...args], { cwd: ctx.repo.dir, env, encoding: "utf8" });
@@ -258,9 +258,9 @@ test("review lists what lacks a description, starts one viewer, links the Overvi
   assert.match(first.stdout, /No description yet for feat\/a: galley describe --branch feat\/a <file>\n/);
   assert.match(first.stdout, /No description yet for feat\/b: /);
   assert.match(first.stdout, /No description yet for the stack: galley describe --stack <file>\n/);
-  assert.match(first.stdout, /Started a viewer of .* \(pid \d+; output in .*viewer-.*\.log\)/);
+  assert.match(first.stdout, /Started galley \(pid \d+; output in .*viewer-.*\.log\)/);
   const link = /\n {2}(http:\S+)\n$/.exec(first.stdout)?.[1];
-  assert.match(link, /\/view\?stack=feat%2Fb&overview=$/);
+  assert.match(link, new RegExp(`/w/${encodeURIComponent(path.basename(ctx.repo.dir))}/view\\?stack=feat%2Fb&overview=$`));
   assert.equal((await fetch(link)).status, 200);
 
   assert.doesNotMatch(first.stdout, /Uncommitted/);
@@ -269,7 +269,7 @@ test("review lists what lacks a description, starts one viewer, links the Overvi
   ctx.repo.write("src/app.js", "edited on disk\n");
   const second = review("--no-wait");
   assert.match(second.stdout, /Uncommitted changes in .* \(1 path\) will not show: galley shows only commits\. Commit them first\.\n/);
-  assert.match(second.stdout, /A viewer already serves .* \(pid \d+\)\./);
+  assert.match(second.stdout, /galley already runs \(pid \d+\), and serves .* too\./);
   assert.ok(second.stdout.endsWith(`${link}\n`), "the same viewer, the same link");
 
   const waited = review("--timeout", "1s");
@@ -396,7 +396,7 @@ test("a comment on the stack's description shows in list and show, with how to c
   assert.match(ctx.cli("suggest-resolve", String(id), "-m", "Explained in the Why.").out, /the stack description under "Why"/);
 });
 
-test("a second galley on the same checkout prints the running viewer's link instead of starting another", async (t) => {
+test("a second galley prints its worktree's link on the running server instead of starting another", async (t) => {
   const ctx = setup();
   const env = { ...process.env, GALLEY_HOME: ctx.home };
   const viewer = spawn(process.execPath, ["--disable-warning=ExperimentalWarning", BIN, "--no-open", "--port", "4960", "-b", "feat/a"], { cwd: ctx.repo.dir, env });
@@ -411,7 +411,7 @@ test("a second galley on the same checkout prints the running viewer's link inst
   assert.equal(second.status, 0, second.stderr);
   const link = second.stdout.match(/http:\S+/)?.[0];
   assert.equal(link, `http://127.0.0.1:4960${base}/view?branch=feat%2Fb`, "the running viewer's base comes from its announcement");
-  assert.match(second.stdout, /already serving/);
+  assert.match(second.stdout, /already running/);
   assert.equal((await fetch(link)).status, 200);
 });
 

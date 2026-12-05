@@ -316,7 +316,8 @@ test("Auto shows split diffs in a wide window and one column in a narrow one", o
 
 test("with ?perf, a load reports its requests' server and git time, and its render time", options, async () => {
   const { page } = await openViewer();
-  await page.goto(`${await page.eval(() => location.origin)}/view?perf`);
+  const here = await page.eval(() => location.origin + document.querySelector('meta[name="galley-base"]').content);
+  await page.goto(`${here}/view?perf`);
   const load = await page.waitFor(() => globalThis.galleyPerf?.loads[0], { what: "a load report" });
   const diff = load.rows.find((r) => r.request === "/api/diff");
   assert.ok(diff && diff.gitMs > 0 && diff.serverMs > 0, JSON.stringify(load.rows));

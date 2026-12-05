@@ -23,7 +23,7 @@ A local review tool for the work coding agents hand you: stacked branches and Ma
 - **Comments agents answer.** Threads tinted by whose turn it is, that agents list, answer and wait on from a terminal, and that follow their text through rebases and edits.
 - **Batches.** Hold comments back and send them at once, so an agent wakes once.
 - **Live.** Commit, rebase, or save a doc, and the page follows.
-- **One store.** A repo's viewer serves its stack and its docs, and comments on both live together.
+- **One store, one server.** One server, on port 4600, serves every worktree's stack and docs, each under `/w/<name>/`, and comments on both live together.
 
 ## Install
 
@@ -49,7 +49,7 @@ A tab opens. Click a line number in a diff, or select text in a doc, and comment
 To have an agent hand you its work and wait on your comments, give it the [`galley-comments` skill](skills/galley-comments/SKILL.md), or have it run:
 
 ```bash
-galley review --no-wait     # lists missing descriptions, starts or reuses a viewer, prints the stack's link
+galley review --no-wait     # lists missing descriptions, starts or reuses the server, prints the stack's link
 galley comments wait        # returns when you leave comments; the agent answers, then waits again
 galley docs comments wait docs/   # the same for docs under a folder
 ```
@@ -60,7 +60,7 @@ galley docs comments wait docs/   # the same for docs under a folder
 galley                           # the stack of the branch checked out here
 galley ~/src/repo -b feature     # another repo, and another branch's stack
 galley --stack-source graphite   # read stacks from one tool only
-galley --port 5000 --no-open     # first port to try, and no browser tab
+galley --port 5000 --no-open     # a server of its own, trying this port first, and no browser tab
 ```
 
 | Key | Does |
@@ -113,7 +113,7 @@ galley docs --port 5000 --no-open      # first port to try, and no browser tab
 
 **The header** shows word count, reading time and when the file last changed. Its buttons copy the file's Markdown, open it in Cursor, and switch the theme. Clicking the file path copies its absolute path.
 
-**In a repo.** A repo's viewer serves its docs too, at `/docs/`. The **Docs** link beside the branch opens them, and the docs' **Stack** link comes back. When that viewer runs, `galley docs` on a file inside the repo prints its link instead of starting another server. Anywhere else, `galley docs` starts a docs-only one.
+**In a repo.** A worktree's docs sit beside its stack, at `/w/<name>/docs/`. The **Docs** link beside the branch opens them, and the docs' **Stack** link comes back. `galley docs` on a file inside a repo links to it on the one server, starting the server when it isn't running. Outside a repo, or with `--root` or `--port`, `galley docs` starts a docs-only server of its own.
 
 [`lib/docs/README.md`](lib/docs/README.md) is the docs view's full guide: how comments anchor to blocks, form fields, versions, and its safety model.
 
@@ -171,6 +171,10 @@ The stack can carry one too, linked with `galley describe --stack <file>` from a
 
 ## How it works
 
+### One server
+
+Every worktree's pages are served by one process, on port 4600 by default (`GALLEY_PORT` changes it). A worktree sits under `/w/<name>/`, its repo's folder name with `~<folder>` added for a linked worktree, like `shop~fix-login`. Commands that hand out links (`galley`, `galley review`, `galley docs`) record the worktree in `~/.galley/worktrees/` and link into the server when it runs, or start it when it doesn't. The server opens a worktree on its first request and stops watching it after 30 minutes nobody asks for it. `/` lists the worktrees, and `/api/health` the ones open.
+
 ### Finding the stack
 
 When a branch is recorded by several stacking tools, the one that touched it last wins. A rebase by one tool leaves the others' recorded bases out of the branch's history, and among records still valid, the base nearest the tip is the latest. Branches no tool records are placed by their git history. The header names where the stack came from.
@@ -225,7 +229,7 @@ The page is plain ES modules under `public/js/`, with no build step of its own; 
 Three ways to see where time goes:
 
 - **Server-Timing headers.** Every API response says how long its git commands took (summed, so parallel commands can add up to more than the request) and how long the request took. DevTools shows them in the Network panel's Timing tab.
-- **`?perf`.** Open `/view?perf` and each load reports, in the console and in `window.galleyPerf`, every API request with its server and git time, plus the time spent rendering diffs.
+- **`?perf`.** Open a stack's page with `?perf` (`/w/<name>/view?perf`) and each load reports, in the console and in `window.galleyPerf`, every API request with its server and git time, plus the time spent rendering diffs.
 - **`GALLEY_TRACE=1`.** The server logs every git command and its duration.
 
 On a large monorepo (hundreds of thousands of remote refs and hundreds of pack files), git dominates. Measured there:

@@ -376,15 +376,17 @@ test("malformed commands exit 2 and refused ones exit 1", async () => {
   assert.match(mdview("list", doc).out, /No comments on errors\.md/);
 });
 
-test("opening a doc in a repo whose diff viewer runs links to that viewer's docs, and starts no server", async () => {
+test("opening a doc in a repo while galley runs links to that worktree's docs on it, and starts no server", async () => {
   const repoRoot = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "mdview-repo-")));
+  spawnSync("git", ["init", "-q"], { cwd: repoRoot });
   await fs.mkdir(path.join(repoRoot, "notes"), { recursive: true });
   await fs.writeFile(path.join(repoRoot, "notes", "my plan.md"), "# Plan\n");
-  const unregister = register(env.MDVIEW_HOME, { port: 4999, root: repoRoot, view: "diff" });
+  const unregister = register(env.MDVIEW_HOME, { port: 4999, root: null, view: "galley" });
   try {
     const res = spawnSync(process.execPath, ["--disable-warning=ExperimentalWarning", BIN, path.join(repoRoot, "notes", "my plan.md"), "--no-open"], { cwd: dir, env, encoding: "utf8", timeout: 10_000 });
     assert.equal(res.status, 0, res.stderr);
-    assert.match(res.stdout, /http:\/\/127\.0\.0\.1:4999\/docs\/view\/notes\/my%20plan\.md/);
+    const name = encodeURIComponent(path.basename(repoRoot));
+    assert.ok(res.stdout.includes(`http://127.0.0.1:4999/w/${name}/docs/view/notes/my%20plan.md`), res.stdout);
     assert.doesNotMatch(res.stdout, /serving/);
   } finally {
     unregister();

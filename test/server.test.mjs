@@ -7,6 +7,8 @@ import path from "node:path";
 import { keepWarm, startServer } from "../lib/server.mjs";
 import { openStore as openDocsStore } from "../lib/docs/store.mjs";
 import { openStore } from "../lib/store.mjs";
+import { openRepo } from "../lib/repo.mjs";
+import { rememberWorktree } from "../lib/worktrees.mjs";
 import { until } from "./helpers/browser.mjs";
 import { makeRepo } from "./helpers/repo.mjs";
 
@@ -42,17 +44,19 @@ test("port 0 takes any free port, which the url names and the Host check accepts
   assert.equal((await fetch(`${started.url}api/info`)).status, 200);
 });
 
-test("the worktree is mounted under /w/<name>/, and the root and older links redirect into it", async () => {
+test("the worktree is mounted under /w/<name>/; the root lists worktrees, and older links go there", async () => {
   const repo = stackRepo();
   const { base, shared, get } = await serve(repo);
   assert.equal(base, `/w/${encodeURIComponent(path.basename(repo.dir))}`);
   const root = await shared("/");
-  assert.deepEqual([root.status, root.headers.get("location")], [302, `${base}/view`]);
-  const stack = await shared("/view?branch=b");
-  assert.deepEqual([stack.status, stack.headers.get("location")], [302, `${base}/view?branch=b`]);
-  const doc = await shared("/docs/view/README.md");
-  assert.deepEqual([doc.status, doc.headers.get("location")], [302, `${base}/docs/view/README.md`]);
+  assert.equal(root.status, 200);
+  assert.match(root.body, new RegExp(`href="${base}/view"`));
+  for (const older of ["/view?branch=b", "/docs/view/README.md"]) {
+    const moved = await shared(older);
+    assert.deepEqual([moved.status, moved.headers.get("location")], [302, "/"], older);
+  }
   assert.equal((await shared("/api/info")).status, 404);
+  assert.equal((await shared("/w/nothing-by-this-name/view")).status, 404);
   const page = await get("/view");
   assert.equal(page.status, 200);
   assert.match(page.body, new RegExp(`<meta name="galley-base" content="${base}">`));
@@ -463,4 +467,50 @@ test("the repo's Markdown docs are served under /docs/, with their comments in t
   assert.deepEqual(docsStore.threadsAt(path.join(started.repo.top, "notes/plan.md")).threads.map((t) => [t.id, t.quote]), [[id, "Ship it"]]);
   assert.equal((await fetch(`${at}/docs/api/comments`, { method: "POST", headers: { origin: "http://evil.example", "content-type": "application/json" }, body: "{}" })).status, 403);
   assert.equal((await fetch(`${at}/api/info`)).status, 200, "the stack's own routes are untouched");
+});
+
+test("one server serves several worktrees, each under its own name, without mixing them up", async () => {
+  const one = stackRepo();
+  const two = stackRepo();
+  two.commit("only in two", { "two.txt": "two\n" });
+  const started = await startServer({ dir: one.dir, port: 0 });
+  servers.push(started);
+  const other = await started.mount(two.dir);
+  assert.notEqual(other.base, started.base);
+  const info = async (base) => (await fetch(`${started.origin}${base}/api/info`)).json();
+  assert.deepEqual([(await info(started.base)).top, (await info(other.base)).top], [one.dir, two.dir]);
+  const files = async (base) => (await (await fetch(`${started.origin}${base}/api/diff?branch=b`)).json()).files.map((f) => f.path);
+  assert.ok(!(await files(started.base)).includes("two.txt"));
+  assert.ok((await files(other.base)).includes("two.txt"));
+});
+
+test("a worktree recorded by another process opens on its first request, and closes once idle", async () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "galley-recorded-"));
+  const started = await startServer({ home, port: 0, idleMs: 500 });
+  servers.push(started);
+  const repo = stackRepo();
+  const { name } = rememberWorktree(home, await openRepo(repo.dir));
+  const health = async () => (await (await fetch(`${started.origin}/api/health`)).json()).worktrees.map((w) => w.name);
+  assert.deepEqual(await health(), []);
+  const info = await fetch(`${started.origin}/w/${encodeURIComponent(name)}/api/info`);
+  assert.equal(info.status, 200);
+  assert.equal((await info.json()).top, repo.dir);
+  assert.deepEqual(await health(), [name]);
+  await until(async () => (await health()).length === 0, { what: "the idle worktree to close" });
+  assert.equal((await fetch(`${started.origin}/w/${encodeURIComponent(name)}/api/info`)).status, 200, "and it opens again when asked");
+});
+
+test("a worktree with a page's live-reload stream open stays open past the idle time, and closes once the page goes", async () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "galley-held-"));
+  const started = await startServer({ home, port: 0, idleMs: 200 });
+  servers.push(started);
+  const { name } = rememberWorktree(home, await openRepo(stackRepo().dir));
+  const health = async () => (await (await fetch(`${started.origin}/api/health`)).json()).worktrees.map((w) => w.name);
+  const stream = http.get({ host: "127.0.0.1", port: started.port, path: `/w/${encodeURIComponent(name)}/api/events` });
+  await new Promise((resolve) => stream.on("response", resolve));
+  await new Promise((resolve) => setTimeout(resolve, 700));
+  assert.deepEqual(await health(), [name], "the open stream holds it");
+  stream.destroy();
+  await until(async () => (await health()).length === 0, { what: "the worktree to close once the stream did" });
+  assert.equal((await fetch(`${started.origin}/w/%E0%A4%A/view`)).status, 404, "a malformed name is no worktree");
 });
