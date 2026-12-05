@@ -113,7 +113,8 @@ End every turn with one of these:
 Never end a turn by simply stopping: the home page shows that session in
 red, since nothing tells the human it needs them. An ask names a card and a
 concrete action ("merge #816 once CI is green"); "anything else?" is not
-an ask.
+an ask. Say only the action: the card's title and note already hold the
+context, and the human reads them right above the ask.
 
 ## Links
 

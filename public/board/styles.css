@@ -64,20 +64,24 @@ h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: 
 .card.dim { opacity: 0.3; }
 .card-title { color: var(--text); }
 .card .meta { font-size: 11px; color: var(--text-soft); display: flex; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
-.tag { font-size: 10px; border-radius: var(--radius-xs); padding: 0 5px; margin-left: 4px; }
+.card-title { display: block; }
+.tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.tag { font-size: 10px; border-radius: var(--radius-xs); padding: 0 5px; white-space: nowrap; }
 .tag.ready { background: var(--success-soft); color: var(--success); }
 .tag.today { background: var(--accent-soft); color: var(--accent); }
 .tag.op { background: var(--warning-soft); color: var(--warning); }
 
-/* Asks: on their card, and as a dot on the graph's card. */
-.ask { margin-top: 6px; padding: 6px; border-radius: var(--radius-sm); background: var(--bg); border: 1px solid var(--border); font-size: 12px; }
-.ask.mine { border-color: var(--accent); }
-.ask .pill { font-size: 10px; border-radius: var(--radius-pill); padding: 0 6px; border: 1px solid var(--accent); color: var(--accent); }
-.ask.mine .pill { background: var(--accent); color: var(--on-accent); }
+/* Asks: on their card, a tinted block (no border of its own, so it doesn't nest inside the card's), and a dot on the graph's card. */
+.ask { margin-top: 8px; padding: 6px 8px; border-radius: var(--radius-sm); background: var(--bg-soft); font-size: 12px; }
+.ask.mine { background: var(--accent-soft); }
+.ask-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-soft); }
+.ask.mine .ask-label { color: var(--accent); }
+.ask-action { margin-top: 2px; }
 .ask-reply { color: var(--text-soft); margin-top: 4px; }
 .ask-done { display: flex; gap: 6px; margin-top: 6px; }
-.ask-done input { flex: 1; font: inherit; padding: 2px 6px; border: 1px solid var(--border-strong); border-radius: var(--radius-xs); background: var(--bg); color: var(--text); }
-.ask-done button { font: inherit; padding: 2px 10px; border: 0; border-radius: var(--radius-xs); background: var(--accent); color: var(--on-accent); cursor: pointer; }
+/* min-width: 0 lets the note shrink in a narrow column instead of pushing Done out of the card. */
+.ask-done input { flex: 1; min-width: 0; font: inherit; padding: 2px 6px; border: 1px solid var(--border); border-radius: var(--radius-xs); background: var(--bg); color: var(--text); }
+.ask-done button { flex: none; font: inherit; padding: 2px 10px; border: 0; border-radius: var(--radius-xs); background: var(--accent); color: var(--on-accent); cursor: pointer; }
 .ask-dot { fill: var(--accent); }
 
 /* The home page. */
