@@ -12,7 +12,8 @@
  * the rest.
  */
 import { renderBranchHead } from "./branch-head.js";
-import { commentHooks, composerOpen, initComments, loadComments, renderComments, scheduleLayout, threadsInline, toggleBranchViewed } from "./comments.js";
+import { activate, commentHooks, composerOpen, initComments, loadComments, renderComments, scheduleLayout, threadsInline, toggleBranchViewed } from "./comments.js";
+import { takeLinkedThread } from "../shared/lib/thread-link.js";
 import { renderDescription } from "./description.js";
 import { filters, resetFilters, setFilters } from "./filters.js";
 import { renderOverview } from "./overview.js";
@@ -43,6 +44,12 @@ function writeLocation() {
 }
 
 /* Loading */
+
+/** Opens the thread a link named (?thread=), once its comments are on the page. */
+function openLinkedThread() {
+  const linked = takeLinkedThread();
+  if (linked !== null) activate(linked, { scroll: true });
+}
 
 /** The branch shown's description from the server: null with none, undefined when comments (and so descriptions) are off. */
 async function fetchDescription() {
@@ -170,6 +177,7 @@ async function show(branch, { push = true, version = null } = {}) {
     }
     await loadComments();
     scrollTo(0, 0);
+    openLinkedThread();
     reportLoad(`Showed ${branch ?? "the overview"}`, started);
   } catch (err) {
     toast(err.message);
@@ -354,6 +362,7 @@ async function main() {
     } else {
       await Promise.all([loadDiff({ force: true }), loadDescription()]);
       await loadComments();
+      openLinkedThread();
       reportLoad(`Loaded ${first}`, 0);
     }
   } catch (err) {

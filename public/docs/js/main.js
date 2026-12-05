@@ -8,7 +8,8 @@
  * them. Keeping it one-way is what lets each part be read, and tested, alone.
  */
 import { composerOpen } from "./comments/composer.js";
-import { forgetRanges, initComments, loadComments, onLayoutChange, resetComments } from "./comments/index.js";
+import { forgetRanges, initComments, jumpToThread, loadComments, onLayoutChange, resetComments } from "./comments/index.js";
+import { takeLinkedThread } from "../../shared/lib/thread-link.js";
 import { $, copyText, getJson, toast } from "./dom.js";
 import { docHooks, loadDoc, renderMeta, showError, watchToggles } from "./doc.js";
 import { fieldHooks, initFields, renderFields } from "./fields.js";
@@ -28,7 +29,13 @@ docHooks.replaced = () => {
   renderFields();
 };
 fieldHooks.saved = loadComments;
-docHooks.loaded = loadComments;
+// Read before the first load, which rewrites the URL to the doc's canonical one.
+let linkedThread = takeLinkedThread();
+docHooks.loaded = async () => {
+  await loadComments();
+  if (linkedThread !== null) jumpToThread(linkedThread);
+  linkedThread = null;
+};
 docHooks.commentsChanged = loadComments;
 docHooks.holdReload = composerOpen;
 sidebarHooks.resized = () => {

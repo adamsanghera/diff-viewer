@@ -34,7 +34,7 @@ export {
 export { composerOpen } from "./composer.js";
 export { commentHooks } from "./hooks.js";
 export { loadComments } from "./load.js";
-export { renderComments, scheduleLayout, threadsInline, toggleInline, toggleMargin } from "./rail.js";
+export { activate, renderComments, scheduleLayout, threadsInline, toggleInline, toggleMargin } from "./rail.js";
 export { headerControls, renderBranchViewed, toggleBranchViewed, viewedState } from "./viewed.js";
 
 export function initComments() {

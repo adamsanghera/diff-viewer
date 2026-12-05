@@ -12,7 +12,7 @@ import { closeVersionsMenu, toggleVersionsMenu } from "./topbar.js";
 import { jumpToField } from "../fields.js";
 
 export { forgetRanges, loadComments, resetComments } from "./model.js";
-export { onLayoutChange } from "./rail.js";
+export { jumpToThread, onLayoutChange } from "./rail.js";
 
 export function initComments() {
   state.comments.enabled = Boolean(state.info.comments);
