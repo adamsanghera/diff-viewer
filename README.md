@@ -18,6 +18,12 @@ A local review tool for the work coding agents hand you: stacked branches and Ma
 - **A file list that says where you're needed.** Each doc carries a badge for threads waiting on you and one for threads waiting on an agent.
 - **Comments on any passage.** Select text and comment, and the thread follows its paragraph through edits.
 
+## Projects
+
+- **A home page across projects.** galley's root lists what is waiting on you, from every project: an agent's asks, review threads, doc threads and fields to answer, each marked by whether an agent is listening for your answer right now. Below it, each agent session's state, and every project's progress.
+- **A board per project.** A project is a `.adam/<feat>/` folder in a worktree, and its plan is a board: cards for its PRs and its by-hand steps, with what each waits on, drawn as a dependency graph and a kanban board. Click a card to trace its chain.
+- **Asks.** An agent that needs you to merge, apply or log in asks on the card, and waits. You press **Done**, with a note if you like, and it wakes.
+
 ## Both
 
 - **Comments agents answer.** Threads tinted by whose turn it is, that agents list, answer and wait on from a terminal, and that follow their text through rebases and edits.
@@ -116,6 +122,28 @@ galley docs --port 5000 --no-open      # first port to try, and no browser tab
 **In a repo.** A worktree's docs sit beside its stack, at `/w/<name>/docs/`. The **Docs** link beside the branch opens them, and the docs' **Stack** link comes back. `galley docs` on a file inside a repo links to it on the one server, starting the server when it isn't running. Outside a repo, or with `--root` or `--port`, `galley docs` starts a docs-only server of its own.
 
 [`lib/docs/README.md`](lib/docs/README.md) is the docs view's full guide: how comments anchor to blocks, form fields, versions, and its safety model.
+
+## Boards and asks
+
+An agent keeps its project's board with `galley board`, run in the worktree. The board lives in galley's store, never in the repo, and every change is kept, so its history outlives the worktree.
+
+```bash
+galley board init fix-login                 # the board for .adam/fix-login/, owned by this session
+galley board init --from board.html         # or start from a hand-kept board.html's JSON
+galley board add --title "Account guards" --after 1 --pr 789
+galley board set 2 --status merged
+galley board ask 6a "run the migration" --wait     # shows on the home page until you press Done
+galley board history 6a                     # how one card changed over the board's revisions
+galley board take-over                      # this session owns the board now
+```
+
+The session that ran `init` owns the board, and only it writes; subagents never do. Every turn an agent ends should leave a wait or an ask behind: a session that stops with neither shows in red on the home page.
+
+`galley link` prints the link to any page, so agents never build one: the board, `--card 6a`, `--branch <b>`, `--doc <path>`, or `--thread <id>`, which opens wherever that thread sits (`/t/<id>` does the same).
+
+### Session states
+
+`galley hook install` prints the Claude Code settings that run `bin/galley-hook.mjs` on its hook events. The hook records each session's state in `~/.galley/sessions/`: working, waiting for you to allow a tool, or stopped. It reads no transcripts. Merge the printed `hooks` into `~/.claude/settings.json`.
 
 ## Comments and agents
 

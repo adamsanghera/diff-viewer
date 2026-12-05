@@ -1,6 +1,6 @@
 ---
 name: galley-comments
-description: Hand a stack of branches to a human for review in galley (start the viewer, give them its link), read and answer the comments they leave on a branch's diff or description, keep each branch's PR description in a linked Markdown file, and read and answer comments they leave on Markdown docs in galley's docs view, and ask for answers in the human's own words with form fields in a doc, using the `galley`, `galley comments`, `galley describe`, `galley docs comments` and `galley docs fields` CLIs. Use when a stack is ready for review, when asked to address, answer, or work through review comments or feedback on a branch, PR, stack or doc reviewed locally, when authoring a stack the human reviews in galley, when the user mentions galley, diffview or mdview (galley's old names), or says "check my comments on <branch or doc>", or when you need the human to write something themselves (a PR template's author section, a decision) that you will paste unchanged.
+description: Hand a stack of branches to a human for review in galley (start its server, give them the link), read and answer the comments they leave on a branch's diff or description, keep each branch's PR description in a linked Markdown file, and read and answer comments they leave on Markdown docs in galley's docs view, ask for answers in the human's own words with form fields in a doc, keep the project's plan as a board in galley and ask the human to do things on its cards, and end every turn with a wait or an ask, using the `galley`, `galley comments`, `galley describe`, `galley docs comments`, `galley docs fields`, `galley board` and `galley link` CLIs. Use when a stack is ready for review, when asked to address, answer, or work through review comments or feedback on a branch, PR, stack or doc reviewed locally, when authoring a stack the human reviews in galley, when the user mentions galley, diffview or mdview (galley's old names), or says "check my comments on <branch or doc>", when you need the human to write something themselves (a PR template's author section, a decision) that you will paste unchanged, when starting or updating a project's plan, or when you need the human to merge, apply, log in or otherwise act.
 ---
 
 # galley comments
@@ -36,13 +36,13 @@ When a stack is ready for the human to review:
    chat summary can then point at the threads.
 4. From the repo, with the stack's top branch checked out, run
    `galley review --no-wait`. It warns about uncommitted changes, lists
-   anything still missing a description, starts a viewer for this checkout
-   (or reuses the one running), and prints a link to the stack's Overview.
+   anything still missing a description, starts galley's one server (or
+   reuses it), and prints a link to the stack's Overview.
 5. Give the human the link as soon as it prints.
 6. Park `galley comments wait` so this session stays free and wakes with
    the comments in full (4h by default), plus a last line
    `Next: galley comments wait --after <n>`.
-   - Cursor: run that command in a background shell. (`galley review`
+   - Claude Code or Cursor: run that command in a background shell. (`galley review`
      without `--no-wait` is the same start-and-wait in one process, for a
      background shell that shows the link before the wait ends.)
    - Pi: delegate it to [pi-subagents](https://github.com/nicobailon/pi-subagents).
@@ -64,6 +64,51 @@ When a stack is ready for the human to review:
 7. Work through the comments (the loop below), then park the next wait the
    same way: `galley comments wait --after <n>`, with the `--after` it
    printed last.
+
+## The project board
+
+A project is one `.adam/<feat>/` folder in a worktree, and its plan is a
+board in galley's store: cards, each a PR or a step someone does by hand,
+each with a status and the cards it waits on. The human sees every
+project's board, and everything waiting on them, on galley's home page.
+The board is never in the repo: change it only with `galley board`.
+
+- Start it when you start the project: `galley board init <feat>` in the
+  worktree, or `--from board.json`. The session that runs init owns the
+  board, and only it writes. **Subagents never touch the board**: say so in
+  every task you hand one.
+- Keep it current as part of finishing each step, not afterwards:
+  `galley board add --title "Account guards" --after 3,4`,
+  `galley board set 5 --status pr --pr 816`. One card per PR, and one per
+  step a person must do (`--op`). When the plan turns out wrong, change the
+  cards: add the step nobody foresaw rather than doing it off the board.
+  Its history is what the human reads back afterwards.
+- `galley board show` reads it, and `galley board take-over` makes this
+  session the owner when you pick up another session's work.
+
+## Every turn ends asking for forward progress
+
+End every turn with one of these:
+
+1. A wait parked (`galley comments wait`, `galley docs comments wait`,
+   `galley board wait`), when the human has something to read or answer.
+2. An ask on a card, when the human must do something only they can:
+   merge, run an apply, log in, message someone.
+   `galley board ask <card> "<what to do, verb first>" --wait`. When it
+   isn't on the board yet, add the card first.
+
+Never end a turn by simply stopping: the home page shows that session in
+red, since nothing tells the human it needs them. An ask names a card and a
+concrete action ("merge #816 once CI is green"); "anything else?" is not
+an ask.
+
+## Links
+
+Never build a URL. `galley link` prints one: the board with no arguments,
+`--card 6a`, `--branch <b>`, `--doc <path>`, or `--thread <id>` for any
+thread on a diff, a description or a doc. Give the human a link with every
+ask. To point at lines, start a thread on them (`galley comments add`) and
+link the thread.
 
 ## The loop
 
@@ -195,9 +240,9 @@ description under "..."` or `the whole stack`.
 ## Docs
 
 The human also reads Markdown docs in galley's docs view and comments on
-selected text. A repo's viewer shows its docs at `/docs/`; `galley docs
-<file-or-folder>` prints the link (or starts a docs-only viewer outside a
-repo). Their comments share the store with the diffs', and you answer them
+selected text. A worktree's docs sit beside its stack on galley's one
+server; `galley docs <file-or-folder>` (or `galley link --doc <path>`)
+prints the link, and starts the server when it isn't running. Their comments share the store with the diffs', and you answer them
 with `galley docs comments`, whose verbs work like the ones above but take
 docs and folders instead of a stack. Edit the doc itself with your usual
 file tools.
