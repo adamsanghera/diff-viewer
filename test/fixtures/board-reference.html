@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Reference board</title>
+<!--
+The hand-kept board.html that lib/board/render.mjs was ported from, with its
+renderer unchanged and a made-up project in place of a real one. The
+browser tests check that both place every card in the same spot.
+-->
+<script type="application/json" id="project">{
+ "title": "Reference board",
+ "repo": "https://github.com/example/repo",
+ "statuses": [
+  {
+   "id": "blocked",
+   "label": "Blocked"
+  },
+  {
+   "id": "todo",
+   "label": "Not started"
+  },
+  {
+   "id": "doing",
+   "label": "In progress"
+  },
+  {
+   "id": "review",
+   "label": "Local review (galley)"
+  },
+  {
+   "id": "pr",
+   "label": "PR open"
+  },
+  {
+   "id": "merged",
+   "label": "Merged",
+   "done": true
+  }
+ ],
+ "phases": [
+  {
+   "id": "a",
+   "label": "A",
+   "color": "#0ea5e9"
+  },
+  {
+   "id": "b",
+   "label": "B",
+   "color": "#8b5cf6"
+  },
+  {
+   "id": "c",
+   "label": "C",
+   "color": "#14b8a6"
+  }
+ ],
+ "items": [
+  {
+   "id": 0,
+   "phase": "a",
+   "title": "Research",
+   "status": "merged",
+   "pr": 1,
+   "deps": []
+  },
+  {
+   "id": 1,
+   "phase": "a",
+   "title": "Pin versions",
+   "status": "merged",
+   "pr": 2,
+   "deps": [
+    0
+   ]
+  },
+  {
+   "id": 2,
+   "phase": "a",
+   "title": "Guards",
+   "status": "pr",
+   "pr": 3,
+   "deps": [
+    1
+   ]
+  },
+  {
+   "id": 2.5,
+   "label": "2a",
+   "kind": "op",
+   "phase": "a",
+   "title": "Patch state by hand",
+   "status": "todo",
+   "deps": [
+    2
+   ]
+  },
+  {
+   "id": 3,
+   "phase": "b",
+   "title": "Lookups one",
+   "status": "review",
+   "deps": [
+    2
+   ]
+  },
+  {
+   "id": 4,
+   "phase": "b",
+   "title": "Lookups two",
+   "status": "doing",
+   "deps": [
+    2
+   ]
+  },
+  {
+   "id": 5,
+   "phase": "b",
+   "title": "Needs both",
+   "status": "todo",
+   "deps": [
+    3,
+    4,
+    1
+   ]
+  },
+  {
+   "id": 6,
+   "phase": "c",
+   "title": "Skips columns",
+   "status": "todo",
+   "deps": [
+    0,
+    5
+   ]
+  },
+  {
+   "id": 7,
+   "phase": "c",
+   "title": "Unrelated",
+   "status": "blocked",
+   "deps": []
+  },
+  {
+   "id": 8,
+   "phase": "c",
+   "title": "After the op",
+   "status": "todo",
+   "deps": [
+    2.5,
+    3
+   ]
+  }
+ ]
+}</script>
+<style>
+  :root {
+    --bg: #f8fafc; --panel: #ffffff; --ink: #0f172a; --muted: #64748b; --line: #e2e8f0;
+    --hi: #2563eb; --ready: #16a34a;
+    --s-blocked: #fecaca; --s-doing: #fde68a; --s-review: #ddd6fe; --s-pr: #bae6fd; --s-merged: #bbf7d0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0b1120; --panel: #111827; --ink: #e5e7eb; --muted: #94a3b8; --line: #1f2937; --hi: #60a5fa; --ready: #4ade80;
+      --s-blocked: #7f1d1d; --s-doing: #713f12; --s-review: #4c1d95; --s-pr: #0c4a6e; --s-merged: #14532d; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; background: var(--bg); color: var(--ink); }
+  header { padding: 16px 24px 8px; display: flex; flex-wrap: wrap; gap: 16px; align-items: baseline; }
+  h1 { font-size: 20px; margin: 0; }
+  .muted { color: var(--muted); }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 24px 12px; align-items: center; }
+  .chip { border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 3px 10px; cursor: pointer; user-select: none; font-size: 12px; display: inline-flex; gap: 6px; align-items: center; }
+  .chip.off { opacity: .35; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .progress { flex: 1; min-width: 200px; height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; display: flex; }
+  .progress span { height: 100%; }
+  section { padding: 0 24px 20px; }
+  h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 8px 0; }
+  .graph-wrap { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: auto; position: relative; }
+  svg .prlink, svg .prlink * { pointer-events: auto; cursor: pointer; }
+  svg text { font: 11px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: var(--ink); pointer-events: none; }
+  .edge { stroke: var(--muted); stroke-opacity: .35; fill: none; }
+  .edge.hl { stroke: var(--hi); stroke-opacity: 1; stroke-width: 2; }
+  .node rect { stroke-width: 2; cursor: pointer; }
+  .node.dim { opacity: .2; }
+  .node.sel rect { stroke: var(--hi) !important; stroke-width: 3; }
+  .lane-label { font-size: 10px !important; fill: var(--muted) !important; text-transform: uppercase; }
+  .board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(200px, 1fr); gap: 12px; overflow-x: auto; }
+  .col { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px; min-height: 120px; }
+  .col h3 { margin: 0 0 8px; font-size: 13px; display: flex; justify-content: space-between; }
+  .card { border: 1px solid var(--line); border-left: 4px solid; border-radius: 6px; padding: 6px 8px; margin-bottom: 6px; cursor: pointer; background: var(--bg); }
+  .card.sel { outline: 2px solid var(--hi); }
+  .card.dim { opacity: .3; }
+  .card .meta { font-size: 11px; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
+  .card a { color: var(--hi); text-decoration: none; }
+  .tag { font-size: 10px; border-radius: 4px; padding: 0 5px; }
+  .tag.ready { background: color-mix(in srgb, var(--ready) 18%, transparent); color: var(--ready); }
+  #tip { position: fixed; pointer-events: none; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 12px; max-width: 280px; box-shadow: 0 4px 16px rgba(0,0,0,.15); display: none; z-index: 10; }
+  .legend { font-size: 12px; display: flex; gap: 14px; flex-wrap: wrap; padding: 6px 2px 0; }
+  .legend svg text { pointer-events: auto; }
+  .report { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 18px; }
+  .report h3 { font-size: 14px; margin: 14px 0 6px; }
+  .report h3:first-child { margin-top: 2px; }
+  .report ul, .report ol { margin: 4px 0; padding-left: 20px; }
+  .report li { margin: 3px 0; }
+  .report code { font-size: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+  .report a { color: var(--hi); }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title"></h1>
+  <span class="muted" id="sub"></span>
+</header>
+<div class="bar" id="phase-filters"></div>
+<div class="bar"><div class="progress" id="progress" title=""></div><span class="muted" id="progress-label"></span></div>
+<section>
+  <h2>Dependency graph</h2>
+  <div class="graph-wrap"><svg id="graph"></svg></div>
+  <div class="legend muted" id="legend"></div>
+</section>
+<section>
+  <h2>Board</h2>
+  <div class="board" id="board"></div>
+</section>
+<div id="tip"></div>
+
+<script>
+const P = JSON.parse(document.getElementById("project").textContent);
+const byId = new Map(P.items.map(i => [i.id, i]));
+const phase = new Map(P.phases.map(p => [p.id, p]));
+const statusIdx = new Map(P.statuses.map((s, i) => [s.id, i]));
+const doneStatus = (P.statuses.find(s => s.done) || P.statuses[P.statuses.length - 1]).id;
+// Light and dark shades live in the CSS variables, so text stays readable in both schemes.
+const STATUS_FILL = { blocked: "var(--s-blocked)", todo: "transparent", doing: "var(--s-doing)", review: "var(--s-review)", pr: "var(--s-pr)", merged: "var(--s-merged)" };
+let hiddenPhases = new Set();
+let selected = null;
+
+// An item is "ready" when every dependency is done (merged), and "stackable"
+// when every dependency is at least in review, so it can be stacked on top.
+function prUrl(i) { const r = i.repo || P.repo; return i.pr && r ? `${r}/pull/${i.pr}` : ""; }
+function prText(i) { return i.repo && i.repo !== P.repo ? `${i.repo.split("/").pop()}#${i.pr}` : `#${i.pr}`; }
+function isDone(i) { return i.status === doneStatus; }
+function isReady(i) { return !isDone(i) && i.status !== "blocked" && i.deps.every(d => isDone(byId.get(d))); }
+function isStackable(i) {
+  const floor = statusIdx.get("review") ?? 0;
+  return !isDone(i) && i.status === "todo" && i.deps.every(d => statusIdx.get(byId.get(d).status) >= floor);
+}
+
+// Depth = longest dependency chain to the item. Items at the same depth with
+// no path between them can proceed in parallel.
+const depth = new Map();
+function d(id) {
+  if (depth.has(id)) return depth.get(id);
+  const it = byId.get(id);
+  const v = it.deps.length ? 1 + Math.max(...it.deps.map(d)) : 0;
+  depth.set(id, v); return v;
+}
+P.items.forEach(i => d(i.id));
+
+function ancestors(id, acc = new Set()) { for (const x of byId.get(id).deps) if (!acc.has(x)) { acc.add(x); ancestors(x, acc); } return acc; }
+const children = new Map(P.items.map(i => [i.id, []]));
+P.items.forEach(i => i.deps.forEach(x => children.get(x).push(i.id)));
+function descendants(id, acc = new Set()) { for (const x of children.get(id)) if (!acc.has(x)) { acc.add(x); descendants(x, acc); } return acc; }
+
+// Edges to draw: drop any dependency already implied by a longer path, so a
+// node that "needs everything" doesn't fan in from every column.
+function reducedDeps(it) {
+  return it.deps.filter(x => !it.deps.some(y => y !== x && ancestors(y).has(x)));
+}
+
+function header() {
+  document.getElementById("title").textContent = P.title;
+  const done = P.items.filter(isDone).length;
+  const ops = P.items.filter(i => i.kind === "op").length;
+  document.getElementById("sub").innerHTML = `${P.items.length - ops} PRs${ops ? ` + ${ops} manual step${ops > 1 ? "s" : ""}` : ""} · updated ${P.updated}` + (P.repo ? ` · <a href="${P.repo}/pulls" style="color:var(--hi)">repo</a>` : "") +
+    (P.repo && P.stack ? ` · <a href="${P.repo}/stack/${P.stack}" style="color:var(--hi)">stack #${P.stack}</a>` : "") +
+    ` · open PRs: ` + P.items.filter(i => prUrl(i) && !isDone(i)).map(i => `<a href="${prUrl(i)}" style="color:var(--hi)">${prText(i)}</a>`).join(" ");
+  const prog = document.getElementById("progress");
+  prog.innerHTML = "";
+  for (const s of P.statuses) {
+    const n = P.items.filter(i => i.status === s.id).length;
+    if (!n) continue;
+    const span = document.createElement("span");
+    span.style.width = (100 * n / P.items.length) + "%";
+    span.style.background = STATUS_FILL[s.id] === "transparent" ? "var(--line)" : STATUS_FILL[s.id];
+    span.title = `${s.label}: ${n}`;
+    prog.appendChild(span);
+  }
+  document.getElementById("progress-label").textContent = `${done}/${P.items.length} merged`;
+  const pf = document.getElementById("phase-filters");
+  pf.innerHTML = "";
+  for (const p of P.phases) {
+    const c = document.createElement("span");
+    c.className = "chip" + (hiddenPhases.has(p.id) ? " off" : "");
+    c.innerHTML = `<span class="dot" style="background:${p.color}"></span>${p.label}`;
+    c.onclick = () => { hiddenPhases.has(p.id) ? hiddenPhases.delete(p.id) : hiddenPhases.add(p.id); render(); };
+    pf.appendChild(c);
+  }
+}
+
+function graph() {
+  const svg = document.getElementById("graph");
+  const items = P.items.filter(i => !hiddenPhases.has(i.phase));
+  const cols = new Map();
+  items.forEach(i => { const k = depth.get(i.id); (cols.get(k) || cols.set(k, []).get(k)).push(i); });
+  const order = P.phases.map(p => p.id);
+  const W = 150, H = 34, GX = 60, GY = 16, PAD = 24;
+  const keys = [...cols.keys()].sort((a, b) => a - b);
+  const pos = new Map();
+  let maxRows = 0;
+  // Order each column by the average row of its drawn dependencies
+  // (barycenter heuristic), which keeps related cards level and cuts crossings.
+  const row = new Map();
+  keys.forEach((k, ci) => {
+    const col = cols.get(k);
+    const bary = it => { const r = reducedDeps(it).map(x => row.get(x)).filter(v => v != null); return r.length ? r.reduce((a, b) => a + b, 0) / r.length : Infinity; };
+    col.sort((a, b) => (bary(a) - bary(b)) || order.indexOf(a.phase) - order.indexOf(b.phase) || a.id - b.id);
+    maxRows = Math.max(maxRows, col.length);
+    col.forEach((it, ri) => { row.set(it.id, ri); pos.set(it.id, { x: PAD + ci * (W + GX), y: PAD + 14 + ri * (H + GY), ci, ri }); });
+  });
+  const width = PAD * 2 + keys.length * (W + GX) - GX, height = PAD * 2 + 14 + maxRows * (H + GY);
+  svg.setAttribute("width", width); svg.setAttribute("height", height);
+  svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  const anc = selected != null ? ancestors(selected) : null, des = selected != null ? descendants(selected) : null;
+  let html = "";
+  keys.forEach((k, ci) => {
+    const n = cols.get(k).filter(i => !isDone(i)).length;
+    html += `<text class="lane-label" x="${PAD + ci * (W + GX)}" y="${PAD}">step ${k}${n > 1 ? ` · ${n} in parallel` : ""}</text>`;
+  });
+  for (const it of items) for (const dep of reducedDeps(it)) {
+    const a = pos.get(dep), b = pos.get(it.id);
+    if (!a || !b) continue;
+    const x1 = a.x + W, y1 = a.y + H / 2, x2 = b.x, y2 = b.y + H / 2, mx = (x1 + x2) / 2;
+    // Edges that skip columns run along the gap just above the target's row, so
+    // they pass between cards instead of through them.
+    let d;
+    if (b.ci - a.ci > 1) {
+      const ch = b.y - GY / 2, ga = x1 + GX / 2, gb = x2 - GX / 2, r = 8;
+      d = `M${x1},${y1} H${ga - r} Q${ga},${y1} ${ga},${y1 + Math.sign(ch - y1) * r} V${ch - Math.sign(ch - y1) * r} Q${ga},${ch} ${ga + r},${ch} H${gb - r} Q${gb},${ch} ${gb},${ch + Math.sign(y2 - ch) * r} V${y2 - Math.sign(y2 - ch) * r} Q${gb},${y2} ${gb + r},${y2} H${x2}`;
+    } else {
+      d = `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`;
+    }
+    const hl = selected != null && ((dep === selected && des.has(it.id)) || (it.id === selected) || (anc.has(dep) && (anc.has(it.id) || it.id === selected)) || (des.has(it.id) && (des.has(dep) || dep === selected)));
+    html += `<path class="edge${hl ? " hl" : ""}" d="${d}"/>`;
+  }
+  for (const it of items) {
+    const p = pos.get(it.id), ph = phase.get(it.phase);
+    const dim = selected != null && it.id !== selected && !anc.has(it.id) && !des.has(it.id);
+    const fill = STATUS_FILL[it.status] || "transparent";
+    const ready = isReady(it) ? "✓ " : isStackable(it) ? "↑ " : "";
+    const label = `${ready}${lab(it)}. ${it.title}`;
+    const short = label.length > 24 ? label.slice(0, 23) + "…" : label;
+    html += `<g class="node${dim ? " dim" : ""}${it.id === selected ? " sel" : ""}" data-id="${it.id}">
+      <rect x="${p.x}" y="${p.y}" width="${W}" height="${H}" rx="${it.kind === "op" ? 17 : 6}" style="fill:var(--panel)"/>
+      <rect x="${p.x}" y="${p.y}" width="${W}" height="${H}" rx="${it.kind === "op" ? 17 : 6}" style="fill:${fill}" stroke="${it.kind === "op" ? "#dc2626" : ph.color}"${it.status === "todo" ? ' stroke-dasharray="4 3"' : ""}/>
+      <text x="${p.x + 8}" y="${p.y + 14}">${esc(short)}</text>
+      <text x="${p.x + 8}" y="${p.y + 27}" style="fill:var(--muted)">${it.kind === "op" ? "manual step · " : ""}${prUrl(it) ? `<a href="${prUrl(it)}" target="_blank" class="prlink"><tspan style="fill:var(--hi);text-decoration:underline">${prText(it)}</tspan></a> · ` : ""}${label2(it.status)}</text>
+    </g>`;
+  }
+  svg.innerHTML = html;
+  svg.querySelectorAll(".node").forEach(g => {
+    const id = +g.dataset.id;
+    g.onclick = e => { if (e.target.closest(".prlink")) return; select(id); };
+    g.onmousemove = e => tip(e, byId.get(id));
+    g.onmouseleave = () => tip(null);
+  });
+  document.getElementById("legend").innerHTML =
+    P.statuses.map(s => `<span><span class="dot" style="background:${STATUS_FILL[s.id] === "transparent" ? "var(--line)" : STATUS_FILL[s.id]}"></span> ${s.label}</span>`).join("") +
+    `<span>pill + red border: manual step, not a PR</span><span>✓ ready: every dependency merged</span><span>↑ stackable: every dependency at least in review</span><span>dashed: not started</span><span>click a node to trace its chain</span>`;
+}
+
+function board() {
+  const b = document.getElementById("board");
+  b.innerHTML = "";
+  for (const s of P.statuses) {
+    const items = P.items.filter(i => i.status === s.id && !hiddenPhases.has(i.phase));
+    const col = document.createElement("div");
+    col.className = "col";
+    col.innerHTML = `<h3><span>${s.label}</span><span class="muted">${items.length}</span></h3>`;
+    for (const it of items.sort((a, b) => a.id - b.id)) {
+      const ph = phase.get(it.phase);
+      const c = document.createElement("div");
+      const dim = selected != null && it.id !== selected && !ancestors(selected).has(it.id) && !descendants(selected).has(it.id);
+      c.className = "card" + (it.id === selected ? " sel" : "") + (dim ? " dim" : "");
+      c.style.borderLeftColor = ph.color;
+      const prLink = prUrl(it) ? `<a href="${prUrl(it)}" target="_blank" onclick="event.stopPropagation()">${prText(it)}</a>` : "";
+      const tags = (isReady(it) ? `<span class="tag ready">ready</span>` : "") + (isStackable(it) ? `<span class="tag ready">stackable</span>` : "");
+      if (it.kind === "op") c.style.borderStyle = "dashed";
+      c.innerHTML = `<div><b>${lab(it)}.</b> ${esc(it.title)} ${it.kind === "op" ? '<span class="tag" style="background:#fee2e2;color:#b91c1c">manual step</span>' : ""} ${tags}</div>
+        <div class="meta"><span>${ph.label}</span>${prLink}${it.deps.length ? `<span>after ${it.deps.map(x => lab(byId.get(x))).join(", ")}</span>` : ""}</div>
+        ${it.note ? `<div class="meta">${esc(it.note)}</div>` : ""}`;
+      c.onclick = () => select(it.id);
+      col.appendChild(c);
+    }
+    b.appendChild(col);
+  }
+}
+
+function tip(e, it) {
+  const t = document.getElementById("tip");
+  if (!e) { t.style.display = "none"; return; }
+  const deps = it.deps.map(x => `${lab(byId.get(x))}. ${byId.get(x).title} (${label2(byId.get(x).status)})`).join("<br>") || "none";
+  const kids = children.get(it.id).map(x => lab(byId.get(x))).join(", ") || "none";
+  t.innerHTML = `<b>${lab(it)}. ${esc(it.title)}</b><br><span class="muted">${phase.get(it.phase).label} · ${label2(it.status)}${it.pr ? " · " + prText(it) : ""}</span>
+    ${it.note ? `<div style="margin-top:4px">${esc(it.note)}</div>` : ""}
+    <div style="margin-top:6px"><b>after</b><br>${deps}</div><div style="margin-top:4px"><b>unblocks</b> ${kids}</div>`;
+  t.style.display = "block";
+  t.style.left = Math.min(e.clientX + 14, innerWidth - 300) + "px";
+  t.style.top = (e.clientY + 14) + "px";
+}
+
+function lab(i) { return i.label ?? String(i.id); }
+function label2(s) { return (P.statuses.find(x => x.id === s) || { label: s }).label; }
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function select(id) { selected = selected === id ? null : id; render(); }
+function render() { header(); graph(); board(); }
+document.addEventListener("keydown", e => { if (e.key === "Escape") { selected = null; render(); } });
+render();
+</script>
+</body>
+</html>

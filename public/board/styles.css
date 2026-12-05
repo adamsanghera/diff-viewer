@@ -1,0 +1,76 @@
+/*
+ * The home page and each project's board (lib/board/pages.mjs). Colors are
+ * the shared tokens only, so both themes, and the contrast
+ * test/palette.test.mjs holds them to, come with them. A status's fill is a
+ * semantic color's -soft tint, with --text on it; a phase's color, from the
+ * board itself, only ever draws borders and dots.
+ */
+@import "../shared/styles/tokens.css";
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg-page); color: var(--text); font: 14px/1.45 var(--font); }
+main { padding: 16px 24px 32px; }
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+code { font: 12px var(--code-font); background: var(--bg-soft); border-radius: var(--radius-xs); padding: 0 4px; }
+.muted { color: var(--text-soft); }
+
+header { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: baseline; margin-bottom: 12px; }
+header h1 { font-size: 20px; margin: 0; }
+header .home { color: var(--text-soft); }
+header .sep { color: var(--text-soft); }
+header nav { display: flex; gap: 12px; margin-left: auto; }
+h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-soft); margin: 20px 0 8px; }
+
+/* Status fills: the progress bar's segments, graph cards and kanban columns read them alike. */
+.s-blocked { --fill: color-mix(in srgb, var(--danger) 14%, transparent); --solid: var(--danger); }
+.s-todo { --fill: transparent; --solid: transparent; }
+.s-doing { --fill: var(--warning-soft); --solid: var(--warning); }
+.s-review { --fill: var(--merged-soft); --solid: var(--merged); }
+.s-pr { --fill: var(--accent-soft); --solid: var(--accent); }
+.s-merged { --fill: var(--success-soft); --solid: var(--success); }
+.s-other { --fill: var(--bg-soft); --solid: var(--text-soft); }
+
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.chip { border: 1px solid var(--border); background: var(--bg); border-radius: var(--radius-pill); padding: 2px 10px; font-size: 12px; display: inline-flex; gap: 6px; align-items: center; color: var(--text); }
+.chip.off { opacity: 0.4; }
+.dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.progress { flex: 1; min-width: 160px; height: 8px; background: var(--bg-control); border-radius: var(--radius-xs); overflow: hidden; display: flex; }
+/* The bar's segments are marks, not text, so they take each status's solid color. */
+.progress span { height: 100%; background: var(--solid); }
+
+.graph { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-xl); overflow: auto; }
+.graph text { font: 11px var(--font); fill: var(--text); }
+.graph text.meta { fill: var(--text-soft); }
+.graph text.lane { font-size: 10px; fill: var(--text-soft); text-transform: uppercase; }
+.edge { stroke: var(--text-soft); stroke-opacity: 0.35; fill: none; }
+.edge.lit { stroke: var(--accent); stroke-opacity: 1; stroke-width: 2; }
+.node rect { fill: var(--fill); stroke-width: 2; }
+.node.s-todo rect { fill: var(--bg); }
+.node.todo rect { stroke-dasharray: 4 3; }
+.node.sel rect { stroke: var(--accent) !important; stroke-width: 3; }
+.node.dim { opacity: 0.2; }
+.legend { font-size: 12px; margin: 6px 2px 16px; }
+
+.kanban { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(200px, 1fr); gap: 12px; overflow-x: auto; }
+.col { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-xl); padding: 8px; min-height: 120px; }
+.col h3 { margin: 0 0 8px; font-size: 13px; display: flex; justify-content: space-between; }
+.col .count { color: var(--text-soft); }
+.col ol { list-style: none; margin: 0; padding: 0; }
+.card { border: 1px solid var(--border); border-left: 4px solid; border-radius: var(--radius-sm); padding: 6px 8px; margin-bottom: 6px; background: var(--bg-page); }
+.card.op { border-style: dashed; border-left-style: solid; }
+.card.sel { outline: 2px solid var(--accent); }
+.card.dim { opacity: 0.3; }
+.card-title { color: var(--text); }
+.card .meta { font-size: 11px; color: var(--text-soft); display: flex; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
+.tag { font-size: 10px; border-radius: var(--radius-xs); padding: 0 5px; margin-left: 4px; }
+.tag.ready { background: var(--success-soft); color: var(--success); }
+.tag.today { background: var(--accent-soft); color: var(--accent); }
+.tag.op { background: var(--warning-soft); color: var(--warning); }
+
+/* The home page. */
+.projects { list-style: none; margin: 0; padding: 0; }
+.project { display: grid; grid-template-columns: minmax(180px, 2fr) minmax(140px, 1.5fr) minmax(160px, 3fr) 60px 70px; gap: 12px; align-items: center; padding: 8px 12px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-lg); margin-bottom: 6px; }
+.project-name { font-weight: 600; }
+.worktrees { margin: 0; padding-left: 20px; }
+details summary { cursor: pointer; color: var(--text-soft); margin: 12px 0 6px; }

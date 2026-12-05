@@ -1,0 +1,145 @@
+{
+ "title": "Reference board",
+ "repo": "https://github.com/example/repo",
+ "statuses": [
+  {
+   "id": "blocked",
+   "label": "Blocked"
+  },
+  {
+   "id": "todo",
+   "label": "Not started"
+  },
+  {
+   "id": "doing",
+   "label": "In progress"
+  },
+  {
+   "id": "review",
+   "label": "Local review (galley)"
+  },
+  {
+   "id": "pr",
+   "label": "PR open"
+  },
+  {
+   "id": "merged",
+   "label": "Merged",
+   "done": true
+  }
+ ],
+ "phases": [
+  {
+   "id": "a",
+   "label": "A",
+   "color": "#0ea5e9"
+  },
+  {
+   "id": "b",
+   "label": "B",
+   "color": "#8b5cf6"
+  },
+  {
+   "id": "c",
+   "label": "C",
+   "color": "#14b8a6"
+  }
+ ],
+ "items": [
+  {
+   "id": 0,
+   "phase": "a",
+   "title": "Research",
+   "status": "merged",
+   "pr": 1,
+   "deps": []
+  },
+  {
+   "id": 1,
+   "phase": "a",
+   "title": "Pin versions",
+   "status": "merged",
+   "pr": 2,
+   "deps": [
+    0
+   ]
+  },
+  {
+   "id": 2,
+   "phase": "a",
+   "title": "Guards",
+   "status": "pr",
+   "pr": 3,
+   "deps": [
+    1
+   ]
+  },
+  {
+   "id": 2.5,
+   "label": "2a",
+   "kind": "op",
+   "phase": "a",
+   "title": "Patch state by hand",
+   "status": "todo",
+   "deps": [
+    2
+   ]
+  },
+  {
+   "id": 3,
+   "phase": "b",
+   "title": "Lookups one",
+   "status": "review",
+   "deps": [
+    2
+   ]
+  },
+  {
+   "id": 4,
+   "phase": "b",
+   "title": "Lookups two",
+   "status": "doing",
+   "deps": [
+    2
+   ]
+  },
+  {
+   "id": 5,
+   "phase": "b",
+   "title": "Needs both",
+   "status": "todo",
+   "deps": [
+    3,
+    4,
+    1
+   ]
+  },
+  {
+   "id": 6,
+   "phase": "c",
+   "title": "Skips columns",
+   "status": "todo",
+   "deps": [
+    0,
+    5
+   ]
+  },
+  {
+   "id": 7,
+   "phase": "c",
+   "title": "Unrelated",
+   "status": "blocked",
+   "deps": []
+  },
+  {
+   "id": 8,
+   "phase": "c",
+   "title": "After the op",
+   "status": "todo",
+   "deps": [
+    2.5,
+    3
+   ]
+  }
+ ]
+}

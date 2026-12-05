@@ -1,0 +1,53 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { analyze, layout } from "../../lib/board/render.mjs";
+import { openBoardStore } from "../../lib/board/store.mjs";
+import { startServer } from "../../lib/server.mjs";
+import { openStore } from "../../lib/store.mjs";
+import { chromeMissing, sharedChrome, until } from "../helpers/browser.mjs";
+
+const chrome = sharedChrome();
+const options = { skip: chromeMissing };
+const FIXTURES = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "fixtures");
+const REFERENCE = JSON.parse(fs.readFileSync(path.join(FIXTURES, "board-reference.json"), "utf8"));
+
+test("the board's graph puts every card where the hand-kept board.html did, with the same edges", options, async () => {
+  const page = await (await chrome()).open(pathToFileURL(path.join(FIXTURES, "board-reference.html")).href);
+  const drawn = await page.eval(() => ({
+    at: Object.fromEntries([...document.querySelectorAll("#graph .node")].map((g) => [g.dataset.id, [Number(g.querySelector("rect").getAttribute("x")), Number(g.querySelector("rect").getAttribute("y"))]])),
+    edges: document.querySelectorAll("#graph .edge").length,
+  }));
+  const facts = analyze(REFERENCE);
+  const { at } = layout(REFERENCE, facts, REFERENCE.items);
+  assert.deepEqual(Object.fromEntries([...at].map(([id, p]) => [id, [p.x, p.y]])), drawn.at);
+  assert.equal([...facts.reduced.values()].flat().length, drawn.edges);
+});
+
+test("a board page traces a card's chain from a link, and follows the board as it changes", options, async () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "galley-board-page-"));
+  const boards = await openBoardStore(home);
+  const author = { name: "agent s1", kind: "agent", session: "s1" };
+  const { key } = boards.init({ worktree: home, feat: "plan", board: REFERENCE, author });
+  const started = await startServer({ home, port: 0, store: await openStore(home), boards });
+  try {
+    const page = await (await chrome()).open(`${started.origin}/p/plan/`);
+    await page.eval(() => document.querySelector('a.node[href$="/card/2a"]').dispatchEvent(new MouseEvent("click", { bubbles: true })));
+    await until(() => page.eval(() => location.pathname === "/p/plan/card/2a"), { what: "the card's page" });
+    const traced = await page.eval(() => ({ selected: document.querySelector(".node.sel title").textContent.split("\n")[0], dim: [...document.querySelectorAll(".node.dim title")].map((t) => t.textContent.split(".")[0]).sort() }));
+    assert.equal(traced.selected, "2a. Patch state by hand");
+    assert.deepEqual(traced.dim, ["3", "4", "5", "6", "7"], "only cards outside 2a's chain dim");
+
+    const next = structuredClone(REFERENCE);
+    next.items.find((i) => i.id === 7).status = "merged";
+    boards.write(key, next, author);
+    await until(() => page.eval(() => document.querySelector(".muted")?.textContent.includes("v2")), { what: "the page to follow the write" });
+    assert.deepEqual(page.errors, []);
+  } finally {
+    started.server.closeAllConnections();
+    started.server.close();
+  }
+});
