@@ -61,7 +61,6 @@ h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: 
 .card { border: 1px solid var(--border); border-left: 4px solid; border-radius: var(--radius-sm); padding: 6px 8px; margin-bottom: 6px; background: var(--bg-page); }
 .card.op { border-style: dashed; border-left-style: solid; }
 .card.sel { outline: 2px solid var(--accent); }
-.card.dim { opacity: 0.3; }
 .card-title { color: var(--text); }
 .card .meta { font-size: 11px; color: var(--text-soft); display: flex; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
 .card-title { display: block; }

@@ -231,3 +231,22 @@ test("a board with no repo of its own links its PRs into its worktree's origin",
     started.server.close();
   }
 });
+
+test("tracing a card leaves only its chain on the kanban, while the graph keeps every card", async () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "galley-trace-"));
+  const boards = await openBoardStore(home);
+  const items = [card(1), card(2, { deps: [1] }), card(3, { deps: [2] }), card(9)];
+  boards.init({ worktree: home, feat: "plan", board: { ...emptyBoard("Plan"), items }, author: { name: "agent", kind: "agent", session: "s" } });
+  const started = await startServer({ home, port: 0, store: await openStore(home), boards });
+  try {
+    const main = await (await fetch(`${started.origin}/p/plan/card/2?main`)).text();
+    assert.deepEqual([...main.matchAll(/<li class="card[^"]*" id="card-(\w+)"/g)].map((m) => m[1]), ["1", "2", "3"]);
+    assert.equal([...main.matchAll(/<a class="node /g)].length, 4);
+    assert.match(main, /<span>Not started<\/span><span class="count">3<\/span>/);
+    const whole = await (await fetch(`${started.origin}/p/plan/?main`)).text();
+    assert.equal([...whole.matchAll(/<li class="card/g)].length, 4, "with nothing selected, every card shows");
+  } finally {
+    started.server.closeAllConnections();
+    started.server.close();
+  }
+});
