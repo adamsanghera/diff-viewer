@@ -142,6 +142,8 @@ test("the home page puts a session's permission prompt first, and picks out a se
     assert.match(main, new RegExp(`/w/${name}/view">allow Bash`));
     const sessions = [...main.matchAll(/<li class="session (\w+)">/g)].map((m) => m[1]);
     assert.deepEqual(sessions.sort(), ["idle", "permission", "silent"], "the quiet one has no wait and no ask; the other idle one has an open ask in its worktree");
+    assert.equal([...main.matchAll(/<a href="\/p\/plan\/">plan<\/a><\/span>/g)].length, 2, "sessions in the project's worktree are named for it, linking its board");
+    assert.match(main, new RegExp(`title="${elsewhere}">${path.basename(elsewhere)}</span>`), "one outside every project goes by its folder, with the path kept as its title");
   } finally {
     started.server.closeAllConnections();
     started.server.close();
