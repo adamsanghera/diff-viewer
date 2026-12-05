@@ -146,3 +146,15 @@ test("init takes the board's repo from origin, a PR set on a card links there, a
   assert.match(bare.board("s1", "repo", "https://github.com/acme/bare").out, /Cards' PRs are in https:\/\/github\.com\/acme\/bare now/);
   assert.equal(bare.board("s1", "repo", "nonsense").status, 1);
 });
+
+test("a board started or replaced from JSON without a repo takes origin's, and keeps it through put", () => {
+  const { repo, board } = setup();
+  repo.git("remote", "add", "origin", "https://github.com/acme/widgets.git");
+  const json = path.join(repo.dir, "plan.json");
+  fs.writeFileSync(json, JSON.stringify({ title: "Plan", statuses: [{ id: "todo", label: "Not started" }, { id: "pr", label: "PR open" }], phases: [], items: [{ id: 1, title: "Guards", status: "pr", pr: 816, deps: [] }] }));
+  assert.equal(board("s1", "init", "--from", json).status, 0);
+  assert.equal(board("s1", "repo").out, "https://github.com/acme/widgets\n");
+  fs.writeFileSync(json, JSON.stringify({ title: "Plan v2", statuses: [{ id: "todo", label: "Not started" }], phases: [], items: [] }));
+  assert.equal(board("s1", "put", "--from", json).status, 0);
+  assert.equal(board("s1", "repo").out, "https://github.com/acme/widgets\n", "put without a repo keeps the board's");
+});

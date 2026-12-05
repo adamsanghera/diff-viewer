@@ -214,3 +214,20 @@ test("a board's page lists its open PRs as links, and leaves out merged ones", a
     started.server.close();
   }
 });
+
+test("a board with no repo of its own links its PRs into its worktree's origin", async () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "galley-origin-prs-"));
+  const repo = makeRepo();
+  repo.git("remote", "add", "origin", "git@github.com:acme/widgets.git");
+  const boards = await openBoardStore(home);
+  boards.init({ worktree: repo.dir, feat: "plan", board: { ...emptyBoard("Plan"), items: [card(1, { status: "pr", pr: 27448 })] }, author: { name: "agent", kind: "agent", session: "s" } });
+  const started = await startServer({ home, port: 0, store: await openStore(home), boards });
+  try {
+    const main = await (await fetch(`${started.origin}/p/plan/?main`)).text();
+    assert.match(main, /Open PRs: <a href="https:\/\/github\.com\/acme\/widgets\/pull\/27448">#27448<\/a>/);
+    assert.match(main, /class="card[^"]*"[\s\S]*?<a href="https:\/\/github\.com\/acme\/widgets\/pull\/27448">#27448<\/a>/);
+  } finally {
+    started.server.closeAllConnections();
+    started.server.close();
+  }
+});

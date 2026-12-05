@@ -75,3 +75,8 @@ test("a git remote reads as its GitHub repo, and a card's PR links into its own 
   assert.deepEqual(board.items.map((i) => prUrl(board, i)), ["https://github.com/acme/widgets/pull/12", "https://github.com/acme/other/pull/3", null]);
   refused({ ...board, repo: "javascript:alert(1)" }, /repo must be a repo's https URL/);
 });
+
+test("a card with a field it can't have is refused, with a hint for a by-hand step written as op: true", () => {
+  refused(boardOf(card(1, [], { op: true })), /Card 1 has "op", which a card can't have: .*A step done by hand is kind: "op"\./);
+  refused(boardOf(card(1, [], { stauts: "todo" })), /Card 1 has "stauts"/);
+});
