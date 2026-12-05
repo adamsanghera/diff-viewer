@@ -154,17 +154,19 @@ test("an agent without GALLEY_AUTHOR is named for its session", async () => {
   const id = await humanComment(ctx, { entry: "feat/b", path: "src/app.js", startLine: 3, body: "Who?" });
   const reply = (message, extra) => {
     const env = { ...process.env, GALLEY_HOME: ctx.home, ...extra };
-    for (const key of ["GALLEY_AUTHOR", "GALLEY_SESSION", "DIFFVIEW_AUTHOR", "DIFFVIEW_SESSION", "DIFFVIEW_HOME", "PI_SESSION_ID", "CURSOR_CONVERSATION_ID", "TERM_SESSION_ID"]) {
+    for (const key of ["GALLEY_AUTHOR", "GALLEY_SESSION", "DIFFVIEW_AUTHOR", "DIFFVIEW_SESSION", "DIFFVIEW_HOME", "PI_SESSION_ID", "CLAUDE_CODE_SESSION_ID", "CURSOR_CONVERSATION_ID", "TERM_SESSION_ID"]) {
       if (!(key in extra)) delete env[key];
     }
     const res = spawnSync(process.execPath, ["--disable-warning=ExperimentalWarning", BIN, "comments", "reply", String(id), "-m", message], { cwd: ctx.repo.dir, env, encoding: "utf8" });
     assert.equal(res.status, 0, res.stderr);
   };
   reply("From Cursor.", { CURSOR_CONVERSATION_ID: "940d8cee-dac1-4aae" });
+  reply("From Claude Code.", { CLAUDE_CODE_SESSION_ID: "5b1d0c2a-77e1-4f0e" });
   reply("From Pi.", { PI_SESSION_ID: "aabbccdd-eeff-0011", CURSOR_CONVERSATION_ID: "940d8cee-dac1-4aae" });
   reply("Chosen.", { GALLEY_SESSION: "picked-1-rest", PI_SESSION_ID: "aabbccdd-eeff-0011" });
   const show = ctx.cli("show", String(id)).out;
   assert.match(show, /agent 940d8cee · .+\n {4}From Cursor\./);
+  assert.match(show, /agent 5b1d0c2a · .+\n {4}From Claude Code\./);
   assert.match(show, /agent aabbccdd · .+\n {4}From Pi\./);
   assert.match(show, /agent picked-1 · .+\n {4}Chosen\./);
 });
