@@ -130,3 +130,27 @@ test("a project's docs page renders under its project's path, with its own folde
     started.server.close();
   }
 });
+
+test("Done that can't reach galley, or that galley refuses, says why under the ask and can be pressed again", options, async () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "galley-board-done-fails-"));
+  const boards = await openBoardStore(home);
+  const author = { name: "agent s1", kind: "agent", session: "s1" };
+  const { key } = boards.init({ worktree: home, feat: "plan", board: REFERENCE, author });
+  boards.ask(key, "2a", "patch the state by hand", author);
+  const started = await startServer({ home, port: 0, store: await openStore(home), boards });
+  try {
+    const page = await (await chrome()).open(`${started.origin}/p/plan/`);
+    const pressWith = (respond) =>
+      page.eval(async (respond) => {
+        window.fetch = async () => (respond === "unreachable" ? Promise.reject(new TypeError("Failed to fetch")) : new Response(JSON.stringify({ error: "No thread #1." }), { status: 400 }));
+        document.querySelector("form.ask-done").requestSubmit();
+        await new Promise((r) => setTimeout(r, 100));
+        return { error: document.querySelector(".ask-error")?.textContent, disabled: document.querySelector("form.ask-done button").disabled };
+      }, respond);
+    assert.deepEqual(await pressWith("unreachable"), { error: "Couldn't reach galley. Is it running? Try Done again.", disabled: false });
+    assert.deepEqual(await pressWith("refused"), { error: "No thread #1.", disabled: false });
+  } finally {
+    started.server.closeAllConnections();
+    started.server.close();
+  }
+});

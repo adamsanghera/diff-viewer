@@ -81,6 +81,7 @@ h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: 
 /* min-width: 0 lets the note shrink in a narrow column instead of pushing Done out of the card. */
 .ask-done input { flex: 1; min-width: 0; font: inherit; padding: 2px 6px; border: 1px solid var(--border); border-radius: var(--radius-xs); background: var(--bg); color: var(--text); }
 .ask-done button { flex: none; font: inherit; padding: 2px 10px; border: 0; border-radius: var(--radius-xs); background: var(--accent); color: var(--on-accent); cursor: pointer; }
+.ask-error { margin: 4px 0 0; color: var(--danger); font-size: 12px; }
 .ask-dot { fill: var(--accent); }
 
 /* The home page. */

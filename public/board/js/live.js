@@ -39,16 +39,28 @@ document.addEventListener("submit", async (event) => {
   const form = event.target.closest("form.ask-done");
   if (!form) return;
   event.preventDefault();
-  form.querySelector("button").disabled = true;
-  const res = await fetch(`/api/asks/${form.dataset.ask}/done`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ note: form.elements.note.value }),
-  });
-  if (!res.ok) {
-    form.querySelector("button").disabled = false;
-    alert((await res.json().catch(() => null))?.error ?? `Done failed: ${res.status}`);
-    return;
+  const button = form.querySelector("button");
+  const fail = (message) => {
+    button.disabled = false;
+    let error = form.querySelector(".ask-error");
+    if (!error) {
+      error = document.createElement("p");
+      error.className = "ask-error";
+      form.after(error);
+    }
+    error.textContent = message;
+  };
+  button.disabled = true;
+  let res;
+  try {
+    res = await fetch(`/api/asks/${form.dataset.ask}/done`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ note: form.elements.note.value }),
+    });
+  } catch {
+    return fail("Couldn't reach galley. Is it running? Try Done again.");
   }
+  if (!res.ok) return fail((await res.json().catch(() => null))?.error ?? `Done failed: ${res.status}`);
   refresh();
 });
